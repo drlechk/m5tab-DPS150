@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080f17" />
+    <meta
+      name="description"
+      content="Install the open-source FNIRSI DPS-150 controller on M5Stack Tab5. Monitor live charts, program voltage sweeps and control your power supply over USB or Wi-Fi."
+    />
+    <title>DPS 150 for Tab5 · Firmware installer</title>
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="install.js"></script>
+  </head>
+  <body>
+    <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13" /></symbol>
+      <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></symbol>
+      <symbol id="usb" viewBox="0 0 24 24">
+        <path d="M12 19V3m-3 3 3-3 3 3M5 9v4l7 4 7-5V9" />
+        <circle cx="12" cy="20" r="1.5" />
+        <circle cx="5" cy="8" r="1.4" />
+        <path d="M18 7h2v2h-2z" />
+      </symbol>
+      <symbol id="github" viewBox="0 0 24 24">
+        <path
+          d="M9 22v-3c-3.6 1-3.6-2-5-2.5M15 22v-3a3 3 0 0 0-.8-2.2c3-.3 6-1.6 6-6.5 0-1.4-.5-2.6-1.3-3.5.2-.5.6-1.9-.2-3.8 0 0-1.1-.4-3.9 1.4a14 14 0 0 0-5.7 0C6.5 2.6 5.3 3 5.3 3c-.7 1.9-.4 3.3-.2 3.8A5 5 0 0 0 3.8 10c0 5 3 6.4 6 6.8A3 3 0 0 0 9 19"
+        />
+      </symbol>
+    </svg>
+    <header class="wrap">
+      <a class="brand" href="./"><img src="mark.svg" alt="" width="34" height="32" />DPS 150</a>
+      <nav aria-label="Main">
+        <a href="#preview">Screenshots</a><a href="#setup">Setup</a>
+        <a class="repo" href="https://github.com/drlechk/m5tab-DPS150"
+          ><svg><use href="#github" /></svg>GitHub<svg><use href="#arrow" /></svg
+        ></a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero wrap">
+        <div class="copy">
+          <a class="version mono" href="https://github.com/drlechk/m5tab-DPS150/releases/tag/{{tag}}"
+            ><i></i>{{tag}}<span></span> Release notes <svg><use href="#arrow" /></svg
+          ></a>
+          <h1>DPS 150<br /><em>for Tab5</em></h1>
+          <p>
+            Turn your M5Stack Tab5 into a touchscreen controller for the FNIRSI DPS-150. Track live
+            measurements, recall presets and run voltage sweeps from your bench.
+          </p>
+          <div class="actions">
+            <button class="primary" data-open>
+              <svg><use href="#usb" /></svg>Install firmware
+            </button>
+            <a class="secondary" href="{{file}}" download
+              ><svg><use href="#download" /></svg>Download .bin</a
+            >
+          </div>
+          <p class="meta mono">ESP32-P4 <b>·</b> 16 MB flash <b>·</b> {{size}} MiB download</p>
+        </div>
+        <div class="visual">
+          <div class="grid"></div>
+          <svg class="waves" viewBox="0 0 720 380" aria-hidden="true">
+            <path stroke="#ffbf69" d="M0 94H85V64H160V94H580V64H662V94H720" />
+            <path
+              stroke="#51dccc"
+              d="M0 202C35 202 45 144 80 144S125 260 160 260 205 144 240 144H480C515 144 525 260 560 260S605 144 640 144 685 202 720 202"
+            />
+            <path stroke="#b69aff" d="M0 318L80 274 160 354 240 274H480L560 354 640 274 720 318" />
+          </svg>
+          <button class="tablet" data-zoom="tablet" aria-label="Enlarge dashboard screenshot">
+            <img
+              src="tablet.png"
+              alt="Tab5 dashboard with live voltage, current and power charts"
+              width="720"
+              height="1280"
+            />
+          </button>
+        </div>
+      </section>
+      <section id="preview" class="wrap band">
+        <div class="intro">
+          <div class="eyebrow mono">01 &nbsp; / &nbsp; Screenshots</div>
+          <h2>At the bench</h2>
+          <p>
+            The Tab5 talks directly to the supply over USB-A. Use the touchscreen, a browser on your local
+            network or a PC connected over USB-C.
+          </p>
+          <div class="choices" aria-label="Select screenshot" role="group">
+            <button data-shot="web" aria-pressed="true">
+              <i></i
+              ><span
+                >Web dashboard<small
+                  >Watch three live traces, pause the chart and export samples as CSV.</small
+                ></span
+              >
+            </button>
+            <button data-shot="program" aria-pressed="false">
+              <i></i
+              ><span
+                >Voltage programs<small
+                  >Choose from six waveforms and set the limits, timing and repetition.</small
+                ></span
+              >
+            </button>
+            <button data-shot="memory" aria-pressed="false">
+              <i></i
+              ><span
+                >Device presets<small>Save and recall six voltage and current pairs on the DPS.</small></span
+              >
+            </button>
+            <button data-shot="usb" aria-pressed="false">
+              <i></i
+              ><span
+                >USB serial bridge<small
+                  >Let a PC send DPS commands while the tablet displays readings.</small
+                ></span
+              >
+            </button>
+          </div>
+        </div>
+        <div class="gallery">
+          <button data-zoom="web" id="featured" aria-label="Enlarge selected screenshot">
+            <img id="shot" src="web.png" alt="Web dashboard" loading="lazy" />
+          </button>
+          <span class="mono">Simulated data &nbsp; · &nbsp; Click to enlarge</span>
+        </div>
+      </section>
+      <section id="setup" class="wrap band">
+        <div class="intro">
+          <div class="eyebrow mono">02 &nbsp; / &nbsp; Installation</div>
+          <h2>Set up your Tab5</h2>
+          <p>
+            Use desktop Chrome or Edge with Web Serial. The installer runs in your browser and checks the
+            firmware before writing.
+          </p>
+          <div class="actions">
+            <button class="primary" data-open>
+              <svg><use href="#usb" /></svg>Install {{tag}}
+            </button>
+            <a class="link" href="https://github.com/drlechk/m5tab-DPS150#flash-with-esptool"
+              >Use esptool <svg><use href="#arrow" /></svg
+            ></a>
+          </div>
+        </div>
+        <ol>
+          <li>
+            <h3>Prepare the tablet</h3>
+            <p>
+              Stop any running program, switch off the output and disconnect the DPS. Connect the Tab5 to your
+              computer with a USB-C data cable.
+            </p>
+          </li>
+          <li>
+            <h3>Install the firmware</h3>
+            <p>
+              Close serial monitors. Choose Install firmware and select the Tab5 port. A fresh install
+              replaces the app and stored settings. Keep power connected during the first boot and C6 update.
+            </p>
+          </li>
+          <li>
+            <h3>Connect the power supply</h3>
+            <p>
+              Power the DPS-150 separately. Connect its Micro-USB data port to USB-A on the Tab5. Check the
+              readings and output state before attaching a load.
+            </p>
+          </li>
+        </ol>
+      </section>
+      <section class="wrap downloads">
+        <h3>Release files <span class="mono">{{tag}}</span></h3>
+        <a href="{{file}}" download
+          >Factory image <svg><use href="#download" /></svg
+        ></a>
+        <a href="SHA256SUMS"
+          >SHA-256 <svg><use href="#arrow" /></svg
+        ></a>
+        <a href="https://github.com/drlechk/m5tab-DPS150/releases/tag/{{tag}}"
+          >All binaries <svg><use href="#arrow" /></svg
+        ></a>
+      </section>
+    </main>
+    <footer class="wrap">
+      <span>© 2026 drlechk · <a href="LICENSE.txt">MIT License</a></span
+      ><a href="third-party.txt">Third-party notices</a
+      ><a href="https://github.com/drlechk/m5tab-DPS150">Source on GitHub ↗</a>
+    </footer>
+    <dialog
+      id="installer"
+      aria-labelledby="install-title"
+      data-file="{{file}}"
+      data-hash="{{hash}}"
+      data-version="{{version}}"
+    >
+      <button class="close" aria-label="Close installer">&times;</button>
+      <div class="eyebrow mono">Tab5 &nbsp; / &nbsp; {{tag}}</div>
+      <h2 id="install-title">Install firmware</h2>
+      <p id="guide">
+        Disconnect the DPS, close any serial monitor and connect the Tab5 by USB-C. Choose the Espressif USB
+        Serial/JTAG port when prompted.
+      </p>
+      <label id="consent"
+        ><input type="checkbox" id="agree" />I am using a 16 MB M5Stack Tab5 and understand this will replace
+        the application and erase saved settings.</label
+      >
+      <progress max="100" value="0" hidden></progress>
+      <p role="status" id="state"></p>
+      <button class="primary" id="connect" disabled>Choose port and install</button>
+      <a class="link" href="https://github.com/drlechk/m5tab-DPS150#flash-with-esptool"
+        >Manual installation <svg><use href="#arrow" /></svg
+      ></a>
+    </dialog>
+    <dialog id="zoom" aria-label="Screenshot">
+      <button class="close" aria-label="Close screenshot">&times;</button><img alt="" />
+    </dialog>
+  </body>
+</html>

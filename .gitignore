@@ -6,3 +6,5 @@ managed_components/
 .DS_Store
 __pycache__/
 firmware/*.bin
+installer/node_modules/
+installer/dist/

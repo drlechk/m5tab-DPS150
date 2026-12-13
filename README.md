@@ -2,13 +2,13 @@
 
 Control a FNIRSI DPS-150 from a Tab5 touchscreen, a browser or a PC serial application. The tablet connects to the power supply over USB-A and serves the web interface locally. No Internet connection is required to use it.
 
-[Download firmware](https://github.com/drlechk/m5tab-DPS150/releases/latest) · [Changelog](CHANGELOG.md) · [Web preview](docs/screenshots/web.png) · [Mobile preview](docs/screenshots/mobile.png)
+[Install from your browser](https://drlechk.github.io/m5tab-DPS150/) · [Download firmware](https://github.com/drlechk/m5tab-DPS150/releases/latest) · [Changelog](CHANGELOG.md) · [Web preview](docs/screenshots/web.png) · [Mobile preview](docs/screenshots/mobile.png)
 
 <img src="docs/screenshots/tablet.png" width="300" alt="Tab5 dashboard with simulated voltage, current and power traces"> <img src="docs/screenshots/program.png" width="300" alt="Voltage program with a linear ramp">
 
 ## Getting started
 
-1. Use a Tab5 with 16 MB flash. Connect its USB-C port to the computer. Download the combined **factory.bin** image and **SHA256SUMS** from the same release. Compare `shasum -a 256 IMAGE` against the factory entry in SHA256SUMS. Flash the combined image at **0x0**. This replaces the existing application. For example, with esptool 5 use `esptool --chip esp32p4 --port PORT write-flash 0x0 DPS-150-Tab5-1.2.0.factory.bin`, replacing PORT with the Tab5 serial port.
+1. Use a Tab5 with 16 MB flash. Switch off the supply output, disconnect the DPS from USB-A and connect the Tab5 to the computer with a USB-C data cable. Open the **[web installer](https://drlechk.github.io/m5tab-DPS150/)** in desktop Chrome or Edge, choose **Install firmware**, confirm the fresh installation and select the Espressif USB Serial/JTAG port. A fresh install replaces the application and saved settings. To preserve settings or use a different browser, see [Flash with esptool](#flash-with-esptool).
 2. Keep the tablet powered during the first boot. It checks the ESP32-C6 Wi-Fi firmware and may update it and restart.
 3. Power the DPS separately. Connect the **Micro-USB data port** on the DPS to the **USB-A host** on the Tab5 with a data cable. The USB-C input on the DPS supplies power. Leave the load disconnected for initial testing.
 4. Tap the USB icon next to Wi-Fi to check the model, firmware and packet counters. Compare the readings, limits and output state with the power supply before connecting a load.
@@ -20,7 +20,7 @@ Control a FNIRSI DPS-150 from a Tab5 touchscreen, a browser or a PC serial appli
 
 Use a USB-C data cable, close the serial monitor and turn off DPS emulation. Stop any running program and check the output on the DPS before rebooting the tablet. Disconnect the DPS from USB-A for installation. Install [esptool 5](https://docs.espressif.com/projects/esptool/en/latest/esp32p4/esptool/basic-commands.html) in a Python environment. In these examples replace PORT with the Tab5 serial port, such as `COM5`, `/dev/ttyACM0` or `/dev/cu.usbmodem…`.
 
-For a **fresh install**, download the versioned factory image and SHA256SUMS from the same GitHub release. Compare its SHA-256 with that file. Replace the filename for other versions. This combined image overwrites settings including Wi-Fi credentials.
+For a **fresh install**, download the versioned factory image and SHA256SUMS from the same GitHub release. Compare its SHA-256 with that file using <code>shasum -a 256 IMAGE</code> (macOS), <code>sha256sum IMAGE</code> (Linux) or <code>Get-FileHash IMAGE -Algorithm SHA256</code> (PowerShell). Replace the filename for other versions. This combined image overwrites settings including Wi-Fi credentials.
 
 ```sh
 python -m pip install "esptool>=5,<6"
@@ -125,6 +125,24 @@ NODE_PATH=.pio/webtest/node_modules node test/web.cjs
 These tests use captures, simulated UI events and intercepted HTTP requests. They never write to a connected power supply. The screenshots use simulated traces.
 
 For a new release, update `PROJECT_VER` in CMakeLists.txt, add a matching section to [CHANGELOG.md](CHANGELOG.md), commit and push a matching `vX.Y.Z` tag. The [workflow](.github/workflows/firmware.yml) runs tests, verifies the image version, and publishes the factory image and its SHA-256 with that section as release notes.
+
+## GitHub Pages installer
+
+[GitHub Pages](https://drlechk.github.io/m5tab-DPS150/) serves the latest stable release. The [Pages workflow](.github/workflows/pages.yml) downloads the factory image from GitHub Releases and checks its SHA-256, target and version before publishing. Release workflow completion also triggers deployment when GitHub suppresses events from its own automation token. Pages uses **GitHub Actions** as the deployment source.
+
+The browser uses [Espressif esptool-js](https://github.com/espressif/esptool-js) over Web Serial. It verifies the download, checks the ESP32-P4 and flash size, writes the combined image at 0x0 and verifies the flash contents before reset. The browser cannot identify the exact board model from the chip alone. Select only your Tab5. All fonts, scripts and firmware are served locally by the static site.
+
+To preview the installer after building the firmware and packaging it with <code>python3 scripts/release.py v1.2.0</code>, use Node.js 22 or newer and run the following from the project root. Match RELEASE_TAG to the packaged build.
+
+```sh
+cd installer
+npm ci
+RELEASE_TAG=v1.2.0 npm run build
+node --test test.mjs
+python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
+```
+
+Open [localhost:8080](http://localhost:8080). The optional <code>node browser.cjs</code> test requires Playwright with Chromium and mocks the serial chooser.
 
 ## Credits
 

@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+    paths-ignore: ['installer/**', '.github/workflows/pages.yml', 'docs/**', 'README.md', '.gitignore']
 
 permissions:
   contents: read
