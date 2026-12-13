@@ -747,7 +747,10 @@ void refreshUi(uint32_t now, int battery) {
                            : s.online       ? mint
                            : s.usb.address  ? gold
                                             : muted);
-  if (s.pcControl()) snprintf(buf, sizeof(buf), "USB-C   /   %s", translate(s.connection()));
+  const bool visible = s.showValues();
+  if (s.pcControl() && s.online)
+    snprintf(buf, sizeof(buf), UI(protection), "USB-C / PC", !s.output ? "--" : s.mode ? "CV" : "CC", translate(s.fault()));
+  else if (s.pcControl()) snprintf(buf, sizeof(buf), "USB-C   /   %s", translate(s.connection()));
   else if (s.online)
     snprintf(buf, sizeof(buf), UI(protection), s.model, !s.output ? "--" : s.mode ? "CV" : "CC", translate(s.fault()));
   else if (s.usb.address)
@@ -759,17 +762,17 @@ void refreshUi(uint32_t now, int battery) {
   for (int j = 0; j < 3; ++j) {
     float v = measurement(s.live, j);
     snprintf(buf, sizeof(buf), "%.*f", digits[j], v);
-    text(values[j], s.online ? buf : "--");
+    text(values[j], visible ? buf : "--");
     float limit = j == 0 ? s.limit(Voltage) / 1000.f : j == 1 ? s.limit(Current) / 1000.f : 150.f;
-    float part = s.online && limit > 0 ? std::clamp(v / limit, 0.f, 1.f) : 0.f;
+    float part = visible && limit > 0 ? std::clamp(v / limit, 0.f, 1.f) : 0.f;
     lv_obj_set_width(bars[j], int(192 * part));
   }
   for (int j = 0; j < 4; ++j) {
     snprintf(buf, sizeof(buf), "%.*f %s", digits[j % 2], s.value(regs[j]) / 1000., units[j % 2]);
-    text(fieldText[j], s.online ? buf : "--");
+    text(fieldText[j], visible ? buf : "--");
     enable(fields[j], s.online && !s.busy);
   }
-  text(output, !s.online ? UI(unknownOutput) : s.output ? UI(outputOn) : UI(outputOff));
+  text(output, !visible ? UI(unknownOutput) : s.output ? UI(outputOn) : UI(outputOff));
   color(output, !s.online ? muted : s.output ? mint : white);
   enable(on, !s.busy && !s.output && s.allows({Output, 1}));
   enable(off, s.allows({Output, 0}));
@@ -785,7 +788,7 @@ void refreshUi(uint32_t now, int battery) {
                : s.output ? (s.mode ? UI(cv) : UI(cc))
                           : "");
   snprintf(buf, sizeof(buf), "%.1f Hz", s.hz);
-  text(rate, frozen ? "Pause" : s.online ? buf : "-- Hz");
+  text(rate, frozen ? "Pause" : visible ? buf : "-- Hz");
   if (!frozen && !overlay && s.seq && (drawnSeq != s.seq || now - s.live.ms < 300)) {
     if (drawnSeq != s.seq) {
       State captured;
@@ -800,9 +803,9 @@ void refreshUi(uint32_t now, int battery) {
   const char* formats[] = {"%.2f V", "%.1f °C", "%.4f Ah", "%.4f Wh"};
   for (int j = 0; j < 4; ++j) {
     snprintf(buf, sizeof(buf), formats[j], readings[j]);
-    text(data[j], s.online ? buf : "--");
+    text(data[j], visible ? buf : "--");
   }
-  if (s.online)
+  if (visible)
     snprintf(buf, sizeof(buf), "Max. %.2f V   /   %.3f A        HW %.14s    FW %.14s",
              s.limit(Voltage) / 1000., s.limit(Current) / 1000., s.hardware, s.firmware);
   else

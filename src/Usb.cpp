@@ -111,23 +111,16 @@ void relay(cdc_acm_dev_hdl_t handle) {
   diagnostics.mute(true);
   congested = false;
   HostFrames requests;
-  // Finish the local polling session, then discard any bytes sent before
-  // the user granted control. Do not mix our replies with the PC's.
-  delay(55);
-  if (!lost) {
-    auto error = send(handle, encode(0xc1, 0, 0));
-    if (error != ESP_OK) {
-      transferError = error;
-      lost = true;
-      return;
-    }
-  }
-  delay(120);
+  // Discard any bytes sent before the user granted control.
   for (int n = Serial.available(); n > 0; --n) Serial.read();
   device.bridgeReady();
   uint32_t lastPlugged = millis();
+  uint32_t lastPoll = lastPlugged;
   bool started = false;
   auto forward = [&](const uint8_t* frame, size_t n) {
+    // Let the last tablet GET finish before exposing replies to the PC.
+    const uint32_t age = millis() - lastPoll;
+    if (!started && age < 50) delay(50 - age);
     if (lost || congested || device.snapshot().bridge != Bridge::Ready) return false;
     routeReplies(true);
     started = true;
@@ -146,6 +139,16 @@ void relay(cdc_acm_dev_hdl_t handle) {
     for (int i = 0; i < 64; ++i) {
       int b = Serial.read();
       if (b < 0 || !requests.push(uint8_t(b), millis(), forward)) break;
+    }
+    // Keep measuring while waiting for the PC. After its first valid
+    // request, only observe replies, even between very slow PC polls.
+    if (!started && !lost && millis() - lastPoll >= 50) {
+      lastPoll = millis();
+      auto err = send(handle, read(All));
+      if (err != ESP_OK) {
+        transferError = err;
+        lost = true;
+      }
     }
     delay(1);
   }

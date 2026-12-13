@@ -281,6 +281,13 @@ void bridge(const Bytes& data) {
   assert(!d.next(500).size);
   d.bridgeReady();
   assert(!d.expired(9000) && !d.next(9000).size && !d.snapshot().online);
+  assert(d.snapshot().showValues() && d.snapshot().message == de::pcLast);
+  uint8_t live[17] = {0xf0,0xa1,Live,12};
+  memcpy(live+4,data.data()+16,12);
+  live[16] = checksum(live+2,14);
+  d.feed(live,sizeof(live),9050);
+  assert(!d.next(9051).size && d.snapshot().message == de::pcPartial);
+  assert(d.snapshot().showValues() && !d.snapshot().online && d.snapshot().live.ms == 9050);
   d.feed(data.data(),data.size(),9100);
   assert(d.snapshot().online && !d.next(9200).size);
   assert(!d.submit({Output,0},id) && !d.submit({Voltage,5000},id));

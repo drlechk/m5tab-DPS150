@@ -6,7 +6,7 @@ First public firmware release for the M5Stack Tab5 and FNIRSI DPS-150.
 
 - Monitor voltage, current and power on the touchscreen or in a browser. Adjust setpoints with sliders or the keypad and manage six presets on the supply.
 - Run sine, triangle and square waves, rising and falling ramps, or a ten-step sweep. Each change is checked against the supply's readback.
-- Relay the DPS serial protocol between the USB-C computer port and the USB-A power supply. Enable **DPS emulation** on the tablet and select the Tab5 serial port in the PC application.
+- Relay the DPS serial protocol between the USB-C computer port and the USB-A power supply. Enable **DPS emulation** on the tablet and select the Tab5 serial port in the PC application. The tablet and browser keep showing readings in read-only mode and label stale data.
 - Use English or German on the tablet. English is the default.
 - Connect to Wi-Fi by camera QR scan, run a local access point or use both. Includes the ESP32-C6 firmware and an on-device installer.
 

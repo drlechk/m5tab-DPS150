@@ -802,8 +802,10 @@
     }
     function render() {
       const s = state,
-        ready = s.online && !s.busy && !inFlight;
-      $("#access").hidden = !s.codeRequired;
+        visible = s.online || (s.pc && s.seq),
+        ready = s.online && !s.pc && !s.busy && !inFlight;
+      if (s.pc && dialog.open) dialog.close();
+      $("#access").hidden = !!s.pc || !s.codeRequired;
       if (s.online && !s.codeRequired) $("#webCode").value = "";
       $("#link").textContent = s.online
         ? (s.usb || "USB-A") + "  /  Auto " + (s.output ? s.mode : "–") + "  /  Schutz " + s.fault
@@ -816,30 +818,30 @@
       );
       metrics.forEach((o, k) => {
         const value = s[channels[k][2]];
-        o.querySelector("strong").textContent = s.online ? value.toFixed(channels[k][3]) : "–";
+        o.querySelector("strong").textContent = visible ? value.toFixed(channels[k][3]) : "–";
         const limit = [s.maxV / 1000, s.maxI / 1000, 150][k];
         o.querySelector("i").style.width =
-          (s.online && limit > 0 ? Math.min(100, Math.max(0, (value / limit) * 100)) : 0) + "%";
+          (visible && limit > 0 ? Math.min(100, Math.max(0, (value / limit) * 100)) : 0) + "%";
       });
       controls.forEach((o, k) => {
         const unit = " " + channels[k % 2][1];
         o.disabled = !ready;
-        o.querySelector("b").textContent = s.online ? fmt(k, s[fields[k][1]]) + unit : "–";
-        o.querySelector("small").textContent = s.online ? "Max. " + fmt(k, max(k, s)) + unit : "";
+        o.querySelector("b").textContent = visible ? fmt(k, s[fields[k][1]]) + unit : "–";
+        o.querySelector("small").textContent = visible ? "Max. " + fmt(k, max(k, s)) + unit : "";
       });
       $("#on").disabled = !ready || !!s.output || !s.canEnable;
-      $("#off").disabled = !s.canDisable;
+      $("#off").disabled = !!s.pc || !s.canDisable;
       $("#memory").disabled = !ready || s.presets?.length !== 6;
       $("#sine").disabled = !ready && !s.running;
       $("#sine").textContent = s.running ? "Stopp" : "Prog.";
       $("#sine").classList.toggle("danger", !!s.running);
       if (program.open) {
-        if (!s.online || programSession !== s.session || s.running) program.close();
+        if (s.pc || !s.online || programSession !== s.session || s.running) program.close();
         else checkProgram();
       }
       $("#modalOff").hidden = !s.canDisable || !s.output;
-      $("#out").textContent = s.online ? (s.output ? "EIN" : "AUS") : "–";
-      $("#rate").textContent = frozen ? "Pause" : s.online ? s.hz.toFixed(1) + " Hz" : "– Hz";
+      $("#out").textContent = visible ? (s.output ? "EIN" : "AUS") : "–";
+      $("#rate").textContent = frozen ? "Pause" : visible ? s.hz.toFixed(1) + " Hz" : "– Hz";
       $("#message").textContent =
         Date.now() < errorUntil
           ? lastError
@@ -852,7 +854,7 @@
                   ? "Sollwerte und Gerätegrenzen prüfen."
                   : "");
       document.querySelectorAll("dd").forEach((el, k) => {
-        el.textContent = s.online
+        el.textContent = visible
           ? [
               s.input.toFixed(2) + " V",
               s.temp.toFixed(1) + " °C",
@@ -863,14 +865,14 @@
       });
       $("#csv").disabled = !samples.length;
       $("#info").textContent =
-        "DPS 150 · USB-A" + (s.online ? " · 115200 Baud · " + samples.length + " Messpunkte" : "");
+        "DPS 150 · USB-A" + (visible ? " · 115200 Baud · " + samples.length + " Messpunkte" : "");
     }
     // Keep the time axis moving between HTTP responses. The offset uses the
     // tablet clock and is corrected gradually for variations in network delay.
     let offset, receivedAt = 0, lastDraw = 0;
     const scales = [0,0,0];
     function animate(t) {
-      if (!frozen && state.online && t - receivedAt < 350 && t - lastDraw >= 28) {
+      if (!frozen && (state.online || state.pc) && t - receivedAt < 350 && t - lastDraw >= 28) {
         draw();
         lastDraw = t;
       }

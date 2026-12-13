@@ -153,8 +153,6 @@ class Controller {
     if (state.bridge != Bridge::Starting) return;
     state.message = de::pcControl;
     state.bridge = Bridge::Ready;
-    haveDump = state.online = false;
-    parser = {};
   }
   void feed(const uint8_t* data, size_t n, uint32_t now) {
     std::lock_guard guard(lock);
@@ -221,7 +219,13 @@ class Controller {
       rateStart = now;
       baseSeq = state.seq;
     }
-    if (state.pcControl()) return {};
+    if (state.pcControl()) {
+      if (state.bridge == Bridge::Ready) {
+        const auto age = int32_t(now - state.live.ms);
+        state.message = state.online ? de::pcControl : age < 1200 ? de::pcPartial : de::pcLast;
+      }
+      return {};
+    }
     // Older DPS firmware can drop queries during session startup. Keep
     // receiving unsolicited frames while waiting, then resume 50 ms polling.
     if (now - lastTx < (phase == 1 || phase == 2 ? 500u : 50u)) return {};

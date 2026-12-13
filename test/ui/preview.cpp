@@ -120,6 +120,16 @@ int main() {
   device.bridgeReady();
   now += 100;
   capture(".pio/bridge.ppm");
+  click(LV_SYMBOL_CLOSE);
+  now += 1500;
+  if (device.next(now).size) return 28;
+  capture(".pio/read-only.ppm");
+  if (!findKey(lv_screen_active(), en::pcLast) || !findKey(lv_screen_active(), "3.27") ||
+      !lv_obj_has_state(findKey(lv_screen_active(), "Set voltage"), LV_STATE_DISABLED) ||
+      !lv_obj_has_state(findKey(lv_screen_active(), LV_SYMBOL_STOP "  OFF"), LV_STATE_DISABLED)) return 29;
+  click(LV_SYMBOL_USB);
+  now += 100;
+  capture(".pio/bridge-late.ppm");
   click("USB-C   /   DPS emulation   ON");
   if (device.snapshot().bridge != Bridge::Stopping) return 27;
   device.disconnect("test");

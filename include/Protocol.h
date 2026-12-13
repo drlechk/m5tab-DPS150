@@ -123,6 +123,7 @@ enum class Bridge { Local, Starting, Ready, Stopping };
 struct State {
   Bridge bridge = Bridge::Local;
   bool pcControl() const { return bridge != Bridge::Local; }
+  bool showValues() const { return online || (pcControl() && attached && seq); }
   UsbStatus usb{};
   Preset presets[6]{};
   Program program{};
