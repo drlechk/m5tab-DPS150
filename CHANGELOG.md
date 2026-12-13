@@ -5,6 +5,7 @@
 - Write voltage scripts in the local web editor. Preview, edit or duplicate six waveform templates and save six additional profiles on the Tab5. Open **Prog. → My scripts** to run them without a browser.
 - Combine ramps, holds and waveforms with finite or continuous repetition. Wait for GPIO edges or levels with debounce and timeout. Signal measured voltage, current or power on digital outputs with optional hysteresis.
 - See the [scripting guide](https://github.com/drlechk/m5tab-DPS150/blob/v1.3.0/docs/scripting.md) before connecting GPIO. Start with the load disconnected. Scripts require manual output enable. **Stop** holds the last setpoint and **OFF** requests output shutdown.
+- Expand all three web history traces to fill the chart card and adjust the scale margin to the labels.
 - Add an English web view, the three-color logo, a startup screen with progress and updated English screenshots.
 - Organize firmware, web assets and tests by function. Add script, storage, GPIO and browser simulation coverage.
 

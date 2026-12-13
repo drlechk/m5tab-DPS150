@@ -24,9 +24,7 @@ function draw() {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  const x0 = 66,
-    graph = w - x0 - 14,
-    dh = (h - 25) / 3;
+  const dh = (h - 25) / 3;
   const data = frozen || samples,
     latest = data.at(-1)?.[0] || 0,
     elapsed = frozen || offset === undefined ? 0 : (performance.now() + offset - latest) | 0,
@@ -35,41 +33,49 @@ function draw() {
   const visible = data.filter((a) => (end - a[0]) >>> 0 <= range);
   $("#empty").hidden = !!visible.length;
   ctx.font = "12px system-ui";
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = "#263c50";
-  ctx.fillStyle = "#99aec5";
-  ctx.textAlign = "center";
-  for (let j = 0; j <= 4; j++) {
-    const x = x0 + (j * graph) / 4;
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, 3 * dh);
-    ctx.stroke();
-    ctx.fillText(((j - 4) * seconds) / 4 + " s", x, h - 4);
-  }
-  ctx.textAlign = "right";
-  channels.forEach(([, unit], k) => {
+  const ticks = channels.map(([, unit], k) => {
     const peak = visible.reduce((m, a) => Math.max(m, a[k + 1]), k === 1 ? 0.001 : 0.01);
     if (peak > scales[k] * 0.96 || peak < scales[k] * 0.72) {
       const step = 10 ** (Math.floor(Math.log10(peak)) - 1);
       scales[k] = 4 * Math.ceil((peak * 1.1) / (4 * step)) * step;
     }
     const top = scales[k];
+    const milli = top < 0.1;
+    const suffix = (milli ? " m" : " ") + unit;
+    return Array.from({ length: 5 }, (_, i) => {
+      const value = Number((top * i * (milli ? 250 : 0.25)).toPrecision(4));
+      return i === 4 ? (visible.length ? value + suffix : unit) : visible.length || !i ? value : "";
+    });
+  });
+  // Keep the three origins aligned and reserve only the space needed by the tick labels.
+  const x0 = Math.ceil(Math.max(24, ...ticks.flat().map((label) => ctx.measureText(label).width))) + 8;
+  const graph = w - x0 - 1;
+
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = "#263c50";
+  ctx.fillStyle = "#99aec5";
+  for (let j = 0; j <= 4; j++) {
+    const x = x0 + (j * graph) / 4;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, 3 * dh);
+    ctx.stroke();
+    ctx.textAlign = j === 4 ? "right" : "center";
+    ctx.fillText(((j - 4) * seconds) / 4 + " s", x, h - 4);
+  }
+  ticks.forEach((labels, k) => {
+    const top = scales[k];
     const base = dh * (k + 1);
     ctx.strokeStyle = "#263c50";
     ctx.lineWidth = 1;
-    const milli = top < 0.1;
-    const suffix = (milli ? " m" : " ") + unit;
     for (let i = 0; i <= 4; i++) {
       const y = base - 3 - ((dh - 6) * i) / 4;
       ctx.beginPath();
       ctx.moveTo(x0, y);
       ctx.lineTo(x0 + graph, y);
       ctx.stroke();
-      const value = Number((top * i * (milli ? 250 : 0.25)).toPrecision(4));
-      const label = i === 4 ? (visible.length ? value + suffix : unit) : visible.length || !i ? value : "";
       ctx.fillStyle = i === 4 ? colors[k] : "#99aec5";
-      ctx.fillText(label, x0 - 8, i === 4 ? base - dh + 13 : i === 0 ? base - 4 : y + 4);
+      ctx.fillText(labels[i], x0 - 8, i === 4 ? base - dh + 13 : i === 0 ? base - 4 : y + 4);
     }
     ctx.strokeStyle = colors[k];
     ctx.lineWidth = 2;
@@ -103,10 +109,11 @@ document.querySelectorAll("#tools button:not(#hold)").forEach(
 );
 $("#hold").onclick = () => {
   frozen = frozen ? null : samples.slice();
-  $("#hold").textContent = frozen ? "Weiter" : "Pause";
+  $("#hold").textContent = frozen ? t("Weiter", "Resume") : "Pause";
   render();
   draw();
 };
+new ResizeObserver(draw).observe($(".plot"));
 window.addEventListener("resize", draw);
 $("#csv").onclick = () => {
   const data = frozen || samples;

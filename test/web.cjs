@@ -103,13 +103,44 @@ const store = fs.mkdtempSync(".pio/web-scripts-");
         .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).color)),
       ["rgb(255, 191, 105)", "rgb(81, 220, 204)", "rgb(182, 154, 255)"],
     );
-    assert(
-      await page.locator("canvas").evaluate((canvas) => {
-        const column = canvas.getContext("2d").getImageData(canvas.width - 14, 0, 1, canvas.height - 25).data;
-        return column.every((v, i) => v === [82, 113, 138, 255][i % 4]);
-      }),
-    );
+    async function checkChart() {
+      await page.waitForFunction(() => {
+        const canvas = document.querySelector("canvas");
+        return canvas.width === canvas.clientWidth && canvas.height === canvas.clientHeight;
+      });
+      const dimensions = await page.locator("canvas").evaluate((canvas) => {
+        const box = canvas.getBoundingClientRect();
+        const card = canvas.closest(".card");
+        const ctx = canvas.getContext("2d");
+        const column = ctx.getImageData(canvas.width - 1, 0, 1, canvas.height - 25).data;
+        const row = ctx.getImageData(0, 0, canvas.width, 1).data;
+        return {
+          bottomGap:
+            card.getBoundingClientRect().bottom -
+            box.bottom -
+            parseFloat(getComputedStyle(card).paddingBottom),
+          width: canvas.width,
+          height: canvas.height,
+          firstAxis: row.findIndex((v, i) => i % 4 === 0 && v === 82) / 4,
+          rightEdge: column.every((v, i) => v === [82, 113, 138, 255][i % 4]),
+        };
+      });
+      assert(
+        dimensions.bottomGap <= 2 &&
+          dimensions.firstAxis > 0 &&
+          dimensions.firstAxis < 60 &&
+          dimensions.rightEdge,
+        JSON.stringify(dimensions),
+      );
+      return dimensions;
+    }
+    const desktop = await checkChart();
+    assert(desktop.height > 400);
+    await page.setViewportSize({ width: 1600, height: 940 });
+    const wide = await checkChart();
+    assert(wide.width > desktop.width + 300);
     await page.setViewportSize({ width: 375, height: 812 });
+    await checkChart();
     await page.screenshot({ path: ".pio/mobile.png", fullPage: true });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.click("#off");
