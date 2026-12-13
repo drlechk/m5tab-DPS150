@@ -1,6 +1,6 @@
-#include "Controller.h"
-#include "WebCommand.h"
-#include "SerialBridge.h"
+#include "control/Controller.h"
+#include "web/WebCommand.h"
+#include "control/SerialBridge.h"
 #include <cassert>
 #include <fstream>
 #include <iostream>
@@ -177,11 +177,11 @@ void programs(Bytes data) {
   static Sample samples[History];
   d.init(samples);
   d.connect(0);
-  for (auto t : {50,550,1050,1100,1150,1200}) d.next(t);
+  for (auto t : {50, 550, 1050, 1100, 1150, 1200}) d.next(t);
   d.feed(data.data(), data.size(), 1205);
   auto s = d.snapshot();
   auto id = s.session;
-  for (auto p : s.presets) assert((p == Preset{5000,1000}));
+  for (auto p : s.presets) assert((p == Preset{5000, 1000}));
   auto dump = [&](uint32_t t) {
     data[143] = checksum(data.data() + 2, 141);
     d.feed(data.data(), 144, t);
@@ -192,7 +192,7 @@ void programs(Bytes data) {
   dump(1210);
   assert(!d.memory(id, 6, {1500, 500}, true));
   assert(!d.memory(id, 1, {1501, 500}, true));
-  assert(!d.memory(id, 5, {1500, 500}, false)); // changed since displayed
+  assert(!d.memory(id, 5, {1500, 500}, false));  // changed since displayed
   assert(!d.startProgram(id, {1000, 3000, 100}));
   assert(d.memory(id, 5, {1500, 500}, true));
   auto verify = [&](uint32_t t, int reg, int value, int offset) {
@@ -215,34 +215,34 @@ void programs(Bytes data) {
   assert(!d.snapshot().output && !d.snapshot().busy);
   data[111] = 1;
   dump(1610);
-  for (Program bad : {Program{0,2000,0}, {0,2000,510}, {0,2000,115}, {100,100,100}, {0,12000,100}})
-    assert(!d.startProgram(id,bad));
-  Program wave{1000,3000,500};
-  assert(wave.voltage(0) == 1000 && wave.voltage(500) == 2000 &&
-         wave.voltage(1000) == 3000 && wave.voltage(2000) == 1000);
-  assert(d.startProgram(id,wave));
-  assert(!d.submit({Current,2000}, id));
+  for (Program bad : {Program{0, 2000, 0}, {0, 2000, 510}, {0, 2000, 115}, {100, 100, 100}, {0, 12000, 100}})
+    assert(!d.startProgram(id, bad));
+  Program wave{1000, 3000, 500};
+  assert(wave.voltage(0) == 1000 && wave.voltage(500) == 2000 && wave.voltage(1000) == 3000 &&
+         wave.voltage(2000) == 1000);
+  assert(d.startProgram(id, wave));
+  assert(!d.submit({Current, 2000}, id));
   for (int t = 0; t <= 2000; t += 100) verify(1650 + t, Voltage, wave.voltage(t), 8);
   assert(d.stopProgram(id) && !d.snapshot().busy && d.snapshot().output);
   assert(d.next(3750).bytes[1] == 0xa1);
-  assert(d.startProgram(id,wave));
-  assert(d.submit({Output,0},id));
+  assert(d.startProgram(id, wave));
+  assert(d.submit({Output, 0}, id));
   assert(!d.snapshot().running && d.next(3800).bytes[2] == Output);
   d.next(3850);
   data[111] = 0;
   dump(3860);
   data[111] = 1;
   dump(3870);
-  assert(d.startProgram(id,wave));
+  assert(d.startProgram(id, wave));
   assert(d.next(4300).bytes[1] == 0xa1 && !d.snapshot().running);
   dump(4310);
-  assert(d.startProgram(id,wave));
+  assert(d.startProgram(id, wave));
   data[112] = 1;
   dump(4320);
   assert(!d.snapshot().running);
   data[112] = 0;
   dump(4330);
-  assert(d.startProgram(id,wave));
+  assert(d.startProgram(id, wave));
   d.disconnect("test");
   assert(!d.snapshot().running && !d.next(4500).size);
 }
@@ -254,12 +254,12 @@ void bridge(const Bytes& data) {
     return true;
   };
   // Split, concatenated and damaged frames from both reference clients.
-  Bytes stream{0, 0x7e, 0xf1,0xa1,0xde,0,0xde, 0xf1,0xb1,0xdb,1,1,0,
-               0xf1,0xa1,0xff,1,0,0, 0xf1,0xb1,0xc1,4,0,0,0xa0,0x40,0xa5};
+  Bytes stream{0,    0x7e, 0xf1, 0xa1, 0xde, 0,    0xde, 0xf1, 0xb1, 0xdb, 1, 1,    0,    0xf1,
+               0xa1, 0xff, 1,    0,    0,    0xf1, 0xb1, 0xc1, 4,    0,    0, 0xa0, 0x40, 0xa5};
   for (auto byte : stream) assert(parser.push(byte, 0, sink));
   assert(sent.size() == 3 && sent.front().size() == 5);
   expect(read(All), sent[1]);
-  expect(write({Voltage,5000}), sent[2]);
+  expect(write({Voltage, 5000}), sent[2]);
   assert(parser.push(0xf1, 0, sink));
   assert(parser.push(0xb1, 1, sink));
   Bytes full(260, 0xf1);
@@ -273,36 +273,36 @@ void bridge(const Bytes& data) {
   d.init(samples);
   d.connect(0);
   auto id = d.snapshot().session;
-  assert(!d.setBridge(true,id));
+  assert(!d.setBridge(true, id));
   d.feed(data.data(), data.size(), 25);
-  assert(!d.setBridge(true,id-1));
-  assert(d.startProgram(id,{1000,3000,100}) && !d.setBridge(true,id));
-  assert(d.stopProgram(id) && d.setBridge(true,id));
+  assert(!d.setBridge(true, id - 1));
+  assert(d.startProgram(id, {1000, 3000, 100}) && !d.setBridge(true, id));
+  assert(d.stopProgram(id) && d.setBridge(true, id));
   assert(!d.next(500).size);
   d.bridgeReady();
   assert(!d.expired(9000) && !d.next(9000).size && !d.snapshot().online);
   assert(d.snapshot().showValues() && d.snapshot().message == de::pcLast);
-  uint8_t live[17] = {0xf0,0xa1,Live,12};
-  memcpy(live+4,data.data()+16,12);
-  live[16] = checksum(live+2,14);
-  d.feed(live,sizeof(live),9050);
+  uint8_t live[17] = {0xf0, 0xa1, Live, 12};
+  memcpy(live + 4, data.data() + 16, 12);
+  live[16] = checksum(live + 2, 14);
+  d.feed(live, sizeof(live), 9050);
   assert(!d.next(9051).size && d.snapshot().message == de::pcPartial);
   assert(d.snapshot().showValues() && !d.snapshot().online && d.snapshot().live.ms == 9050);
-  d.feed(data.data(),data.size(),9100);
+  d.feed(data.data(), data.size(), 9100);
   assert(d.snapshot().online && !d.next(9200).size);
-  assert(!d.submit({Output,0},id) && !d.submit({Voltage,5000},id));
-  assert(!d.reserveRestart() && !d.startProgram(id,{1000,3000,100}));
+  assert(!d.submit({Output, 0}, id) && !d.submit({Voltage, 5000}, id));
+  assert(!d.reserveRestart() && !d.startProgram(id, {1000, 3000, 100}));
   d.pause(true);
-  assert(!d.snapshot().paused && d.setBridge(false,id) && !d.next(9300).size);
+  assert(!d.snapshot().paused && d.setBridge(false, id) && !d.next(9300).size);
   d.disconnect("test");
   d.connect(9500);
   assert(!d.snapshot().pcControl() && d.next(9550).bytes[1] == 0xc1);
 }
 void shapes() {
   Request r;
-  assert(parseRequest("9,3,2000,4000,100,3",r) && r.shape == Shape::Rise);
-  assert(!parseRequest("9,3,2000,4000,100,6",r) && !parseRequest("9,219,1,1000,100,3",r));
-  Program p{1000,3000,500,Shape::Rise};
+  assert(parseRequest("9,3,2000,4000,100,3", r) && r.shape == Shape::Rise);
+  assert(!parseRequest("9,3,2000,4000,100,6", r) && !parseRequest("9,219,1,1000,100,3", r));
+  Program p{1000, 3000, 500, Shape::Rise};
   assert(p.voltage(500) == 1500 && p.voltage(1500) == 2500 && p.voltage(2500) == 3000);
   assert(!p.done(1999) && p.done(2000));
   p.shape = Shape::Fall;
@@ -314,17 +314,17 @@ void shapes() {
   p.shape = Shape::Triangle;
   assert(p.voltage(500) == 2000 && p.voltage(1000) == 3000 && p.voltage(1500) == 2000);
   assert(!p.done(2000));
-  assert(parseRequest("9,3,2000,4000,100,0,0",r) && r.playback == Playback::Once);
-  assert(parseRequest("9,3,2000,4000,100,3,1",r) && r.playback == Playback::Repeat);
-  assert(!parseRequest("9,3,2000,4000,100,0,2",r));
-  for (int i=0; i<int(Shape::Count); ++i) {
-    p.shape=Shape(i);
-    p.playback=Playback::Once;
+  assert(parseRequest("9,3,2000,4000,100,0,0", r) && r.playback == Playback::Once);
+  assert(parseRequest("9,3,2000,4000,100,3,1", r) && r.playback == Playback::Repeat);
+  assert(!parseRequest("9,3,2000,4000,100,0,2", r));
+  for (int i = 0; i < int(Shape::Count); ++i) {
+    p.shape = Shape(i);
+    p.playback = Playback::Once;
     assert(!p.done(1999) && p.done(2000));
     assert(p.voltage(2000) == (p.shape == Shape::Rise || p.shape == Shape::Steps ? 3000 : 1000));
-    p.playback=Playback::Repeat;
-    assert(!p.done(2000) && p.voltage(0)==p.voltage(2000));
-    assert(p.voltage(2120)==p.voltage(120));
+    p.playback = Playback::Repeat;
+    assert(!p.done(2000) && p.voltage(0) == p.voltage(2000));
+    assert(p.voltage(2120) == p.voltage(120));
   }
 }
 int main() {

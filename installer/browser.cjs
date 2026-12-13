@@ -29,7 +29,7 @@ const path = require("node:path");
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   let browser;
   try {
-    browser = await chromium.launch();
+    browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
     const page = await browser.newPage({ viewport: { width: 1440, height: 940 } });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -50,6 +50,12 @@ const path = require("node:path");
       if ([1440, 390].includes(width))
         await page.screenshot({ path: "../.pio/install-" + width + ".png", fullPage: true });
     }
+    for (const name of ["web", "program", "editor", "scripts", "splash", "usb", "memory"]) {
+      await page.click("[data-shot=" + name + "]");
+      await page.locator("#shot").evaluate((img) => img.decode());
+      assert.equal(await page.getAttribute("#shot", "src"), name + ".png");
+    }
+    assert.equal(await page.getAttribute(".product", "href"), "https://www.fnirsi.com/products/dps-150");
     await page.click("[data-shot=program]");
     await page.click("#featured");
     await page.waitForSelector("#zoom[open]");

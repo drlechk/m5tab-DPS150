@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0
+
+- Write voltage scripts in the local web editor. Preview, edit or duplicate six waveform templates and save six additional profiles on the Tab5. Open **Prog. → My scripts** to run them without a browser.
+- Combine ramps, holds and waveforms with finite or continuous repetition. Wait for GPIO edges or levels with debounce and timeout. Signal measured voltage, current or power on digital outputs with optional hysteresis.
+- See the [scripting guide](https://github.com/drlechk/m5tab-DPS150/blob/v1.3.0/docs/scripting.md) before connecting GPIO. Start with the load disconnected. Scripts require manual output enable. **Stop** holds the last setpoint and **OFF** requests output shutdown.
+- Add an English web view, the three-color logo, a startup screen with progress and updated English screenshots.
+- Organize firmware, web assets and tests by function. Add script, storage, GPIO and browser simulation coverage.
+
+For a fresh install use the factory image at **0x0**. To keep existing settings, use the four individual binaries at the [documented offsets](https://github.com/drlechk/m5tab-DPS150/blob/v1.3.0/README.md#flash-with-esptool). Verify the SHA-256 checksums before flashing.
+
 ## 1.2.0
 
 - Choose **Once** or **Repeat** for every voltage program on the tablet and in the browser. Periodic ramps return to their starting voltage at the cycle boundary.

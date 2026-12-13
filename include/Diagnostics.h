@@ -8,6 +8,7 @@ namespace dps {
 class Diagnostics {
   std::mutex lock;
   bool quiet = false;
+
  public:
   void mute(bool value) {
     std::lock_guard guard(lock);

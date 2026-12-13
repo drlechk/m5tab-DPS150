@@ -42,7 +42,7 @@ const template = read("index.html", "utf8").replace(/\{\{(\w+)\}\}/g, (_, key) =
 });
 write("dist/index.html", template);
 write("dist/SHA256SUMS", hash + "  " + file + "\n");
-for (const name of ["tablet", "program", "web", "memory", "usb"])
+for (const name of ["tablet", "program", "web", "memory", "usb", "splash", "editor", "scripts"])
   cpSync("../docs/screenshots/" + name + ".png", "dist/" + name + ".png");
 cpSync("../LICENSE", "dist/LICENSE.txt");
 cpSync("style.css", "dist/style.css");

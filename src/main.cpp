@@ -1,6 +1,6 @@
 #include "App.h"
 #include "hardware/DisplayPort.h"
-#include "DisplayLayout.h"
+#include "ui/DisplayLayout.h"
 #include <Arduino.h>
 #include "Diagnostics.h"
 #include <M5Unified.h>
@@ -35,6 +35,7 @@ void setup() {
   // Select the shared LEDC source before the backlight claims it (camera XCLK).
   if (!ledcSetClockSource(LEDC_USE_PLL_DIV_CLK)) dps::diagnostics.println("[WIFI-QR] LEDC clock unavailable");
   auto cfg = M5.config();
+  cfg.external_display_value = 0;  // Leave Port A available to script GPIO.
   cfg.internal_imu = cfg.internal_mic = cfg.internal_spk = false;
   M5.begin(cfg);
   M5.Display.setRotation(0);
@@ -55,7 +56,7 @@ void setup() {
   auto* pool = heap_caps_aligned_alloc(128, poolSize, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
   auto* samples = static_cast<Sample*>(ps_malloc(2 * History * sizeof(Sample)));
   if (!samples || !pool || !lv_mem_add_pool(pool, poolSize)) fail("PSRAM unavailable");
-  device.init(samples);
+  device.init(samples, scriptGpio);
   lv_tick_set_cb([]() -> uint32_t { return millis(); });
   auto* screen = lv_display_create(display::width, display::height);
   lv_display_set_color_format(screen, LV_COLOR_FORMAT_RGB565);
@@ -69,6 +70,8 @@ void setup() {
     Preferences prefs;
     if (prefs.begin("dps-ui", true)) german = prefs.getBool("german", false);
   }
+  showSplash();
+  loadScripts();
   initUi(samples + History);
   startUsb(usbPower);
   startWeb();
@@ -89,9 +92,10 @@ void loop() {
   if (now - report >= 5000) {
     auto stats = displayport::takeStats();
     dps::diagnostics.printf("[UI] %.1f fps, panel %.1f Hz, render avg %lu us max %lu us, wait max %lu us\n",
-                  1000.f * stats.submitted / (now - report), 1000.f * stats.panelFrames / (now - report),
-                  (unsigned long)(stats.totalRenderUs / std::max<uint32_t>(1, stats.renders)),
-                  (unsigned long)stats.maxRenderUs, (unsigned long)stats.maxWaitUs);
+                            1000.f * stats.submitted / (now - report),
+                            1000.f * stats.panelFrames / (now - report),
+                            (unsigned long)(stats.totalRenderUs / std::max<uint32_t>(1, stats.renders)),
+                            (unsigned long)stats.maxRenderUs, (unsigned long)stats.maxWaitUs);
     report = now;
   }
   delay(3);

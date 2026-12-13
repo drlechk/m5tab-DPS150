@@ -2,8 +2,11 @@
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const { execFileSync } = require("node:child_process");
+const html = execFileSync("python3", ["scripts/embed_web.py"]);
+const store = fs.mkdtempSync(".pio/web-scripts-");
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   try {
     const page = await browser.newPage({ viewport: { width: 1250, height: 890 } });
     page.setDefaultTimeout(3000);
@@ -21,7 +24,7 @@ const fs = require("node:fs");
       online: 1,
       busy: 0,
       running: 0,
-      presets: Array.from({length:6}, () => [5000,1000]),
+      presets: Array.from({ length: 6 }, () => [5000, 1000]),
       message: "",
       mv: 3300,
       ma: 1000,
@@ -46,8 +49,18 @@ const fs = require("node:fs");
     await page.route("**/*", async (route) => {
       const req = route.request(),
         url = new URL(req.url());
-      if (url.pathname === "/")
-        return route.fulfill({ contentType: "text/html", body: fs.readFileSync("web/index.html") });
+      if (url.pathname === "/") return route.fulfill({ contentType: "text/html", body: html });
+      if (url.pathname === "/api/scripts") {
+        assert.equal(req.method(), "POST");
+        assert.equal(req.headers()["x-dps-control"], "1");
+        if (s.codeRequired && req.headers()["x-dps-code"] !== "12345678")
+          return route.fulfill({ status: 403 });
+        const input = req.postData().replace(/^run,9\n/, "run,1\n");
+        const response = execFileSync(".pio/scripts", [store], { input, encoding: "utf8" });
+        const status = Number(response.slice(0, 3));
+        if (status === 202) s.running = s.busy = 1;
+        return route.fulfill({ status, body: response.slice(4) });
+      }
       if (url.pathname === "/api/control") {
         assert.equal(req.method(), "POST");
         assert.equal(req.headers()["x-dps-control"], "1");
@@ -70,7 +83,8 @@ const fs = require("node:fs");
           i = 0.35 + 0.12 * Math.sin(k * 0.13) + (k % 120 > 60 ? 0.35 : 0);
         return [k * 50, 3.3 - 0.05 * i, i, 3.3 * i];
       });
-      return route.fulfill({ json: { ...s, samples } });
+      const english = req.headers()["x-dps-language"] === "en";
+      return route.fulfill({ json: { ...s, usb: english ? "USB connected" : s.usb, samples } });
     });
     await page.goto("http://dps.invalid/");
     await page.waitForSelector("#on:enabled");
@@ -83,13 +97,18 @@ const fs = require("node:fs");
     assert.equal(commands[0], "9,219,1,3300,1000");
     await page.getByText("EIN", { exact: true }).first().waitFor();
     await page.screenshot({ path: ".pio/web.png", fullPage: true });
-    assert.deepEqual(await page.locator(".metric strong").evaluateAll(nodes =>
-      nodes.map(node => getComputedStyle(node).color)),
-      ["rgb(255, 191, 105)", "rgb(81, 220, 204)", "rgb(182, 154, 255)"]);
-    assert(await page.locator("canvas").evaluate(canvas => {
-      const column = canvas.getContext("2d").getImageData(canvas.width - 14, 0, 1, canvas.height - 25).data;
-      return column.every((v, i) => v === [82, 113, 138, 255][i % 4]);
-    }));
+    assert.deepEqual(
+      await page
+        .locator(".metric strong")
+        .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).color)),
+      ["rgb(255, 191, 105)", "rgb(81, 220, 204)", "rgb(182, 154, 255)"],
+    );
+    assert(
+      await page.locator("canvas").evaluate((canvas) => {
+        const column = canvas.getContext("2d").getImageData(canvas.width - 14, 0, 1, canvas.height - 25).data;
+        return column.every((v, i) => v === [82, 113, 138, 255][i % 4]);
+      }),
+    );
     await page.setViewportSize({ width: 375, height: 812 });
     await page.screenshot({ path: ".pio/mobile.png", fullPage: true });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -131,23 +150,23 @@ const fs = require("node:fs");
     assert.equal(commands[3], "9,194,1001");
     await page.click("#memory");
     await page.click("#slots button:last-child");
-    await page.fill("#a","2.50");
-    await page.fill("#b","0.750");
+    await page.fill("#a", "2.50");
+    await page.fill("#b", "0.750");
     assert(await page.isDisabled("#run"));
-    await page.screenshot({path:".pio/memory-web.png"});
+    await page.screenshot({ path: ".pio/memory-web.png" });
     await page.click("#saveSlot");
     await page.waitForFunction(() => state.presets[5][0] === 2500);
     assert.equal(commands[4], "9,1,6,2500,750");
     await page.click("#memory");
     await page.click("#run");
-    await page.getByText("2.50 V", {exact:true}).waitFor();
-    assert.equal(commands[5],"9,2,6,2500,750");
+    await page.getByText("2.50 V", { exact: true }).waitFor();
+    assert.equal(commands[5], "9,2,6,2500,750");
     await page.click("#sine");
     assert(await page.isDisabled("#run"));
     await page.click("#closeProgram");
     await page.click("#on");
     await page.click("#apply");
-    await page.getByText("EIN", {exact:true}).first().waitFor();
+    await page.getByText("EIN", { exact: true }).first().waitFor();
     await page.click("#sine");
     await page.fill("#freq", "1.5");
     assert(await page.isDisabled("#run"));
@@ -156,19 +175,44 @@ const fs = require("node:fs");
     await page.fill("#b", "3.00");
     assert.equal(await page.inputValue("#playback"), "1");
     await page.selectOption("#playback", "0");
-    await page.screenshot({path:".pio/sine-web.png"});
+    await page.screenshot({ path: ".pio/sine-web.png" });
     await page.click("#run");
-    await page.getByText("Stopp", {exact:true}).click();
-    await page.getByText("Prog.", {exact:true}).first().waitFor();
-    assert.deepEqual(commands.slice(7), ["9,3,1000,3000,200,0,0","9,4,0"]);
+    await page.getByText("Stopp", { exact: true }).click();
+    await page.getByText("Prog.", { exact: true }).first().waitFor();
+    assert.deepEqual(commands.slice(7), ["9,3,1000,3000,200,0,0", "9,4,0"]);
     await page.click("#sine");
-    await page.selectOption("#shape", {index:3});
+    await page.selectOption("#shape", { index: 3 });
     assert.match(await page.textContent("#timing"), /5.00 s/);
     await page.selectOption("#playback", "1");
     await page.click("#run");
-    await page.getByText("Stopp", {exact:true}).click();
-    await page.getByText("Prog.", {exact:true}).waitFor();
-    assert.deepEqual(commands.slice(9), ["9,3,1000,3000,200,3,1","9,4,0"]);
+    await page.getByText("Stopp", { exact: true }).click();
+    await page.getByText("Prog.", { exact: true }).waitFor();
+    assert.deepEqual(commands.slice(9), ["9,3,1000,3000,200,3,1", "9,4,0"]);
+    await page.click("#openScripts");
+    await page.waitForSelector("#scripts[open]");
+    await page.waitForSelector("#runScript:enabled");
+    assert.equal(await page.inputValue("#source"), "repeat\nsine 0.00 1.00 0.10");
+    await page.click("#duplicate");
+    await page.fill("#scriptName", "Test");
+    await page.fill("#source", "hold 1 1\nwait 35 rising");
+    await page.getByText(/Zeile 2/).waitFor();
+    assert(await page.isDisabled("#runScript"));
+    await page.fill("#source", "hold 1 1\nramp 1 3 2");
+    await page.click("#saveScript");
+    await page.getByText("Auf Tab5 gespeichert.").waitFor();
+    await page.click("#closeScripts");
+    await page.click("#openScripts");
+    await page.waitForSelector("#scripts[open]");
+    assert.equal(await page.inputValue("#scriptName"), "Test");
+    await page.click("#runScript");
+    await page.getByText("Stopp", { exact: true }).click();
+    await page.getByText("Prog.", { exact: true }).waitFor();
+    await page.click("#openScripts");
+    await page.waitForSelector("#scripts[open]");
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.click("#resetScript");
+    await page.waitForFunction(() => document.querySelector("#source").value === "");
+    await page.click("#closeScripts");
     assert(await page.isHidden("#access"));
     s.codeRequired = true;
     await page.waitForSelector("#webCode:visible");
@@ -181,19 +225,19 @@ const fs = require("node:fs");
     assert.equal(commands.length, before);
     await page.fill("#webCode", "12345678");
     await page.click("#off");
-    await page.getByText("AUS", {exact:true}).first().waitFor();
+    await page.getByText("AUS", { exact: true }).first().waitFor();
     assert.equal(commands[before], "9,219,0");
     s.codeRequired = false;
-    await page.waitForSelector("#webCode", {state:"hidden"});
+    await page.waitForSelector("#webCode", { state: "hidden" });
     assert.equal(await page.inputValue("#webCode"), "");
     await page.click("#hold");
     await page.click("#tools button:first-child");
     await page.getByText("Weiter").click();
-    Object.assign(s, {pc:1, online:0, busy:1, message:"PC steuert das DPS.", canDisable:0});
+    Object.assign(s, { pc: 1, online: 0, busy: 1, message: "PC steuert das DPS.", canDisable: 0 });
     await page.getByText("PC steuert das DPS.").waitFor();
     assert.equal(await page.locator("strong").first().textContent(), "3.27");
     for (const id of ["#on", "#off", "#memory", "#sine"]) assert(await page.isDisabled(id));
-    Object.assign(s, {pc:0, busy:0, message:""});
+    Object.assign(s, { pc: 0, busy: 0, message: "" });
     s.online = 0;
     s.usb = "USB getrennt";
     s.usbId = "0000:0000";
@@ -212,9 +256,41 @@ const fs = require("node:fs");
     offline = true;
     await page.getByText("Tablet offline").waitFor();
     assert((await page.isDisabled("#on")) && (await page.isDisabled("#off")));
+    offline = false;
+    reject = false;
+    Object.assign(s, {
+      mv: 3300,
+      ma: 1000,
+      output: 1,
+      seq: 0,
+      presets: Array.from({ length: 6 }, () => [5000, 1000]),
+    });
+    await page.setViewportSize({ width: 1250, height: 890 });
+    await page.goto("http://dps.invalid/?lang=en");
+    await page.getByText("USB connected", { exact: false }).first().waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: ".pio/web-en.png", fullPage: true });
+    await page.click("#openScripts");
+    await page.waitForSelector("#scripts[open]");
+    await page.click("#newScript");
+    await page.click("#saveScript");
+    await page.getByText("Saved on Tab5.").waitFor();
+    await page.waitForSelector("#runScript:enabled");
+    await page.locator("#scripts").screenshot({ path: ".pio/editor-en.png" });
+    await page.setViewportSize({ width: 375, height: 812 });
+    assert(await page.locator("#scripts").evaluate((el) => el.scrollWidth <= el.clientWidth));
+    await page.click("#closeScripts");
+    await page.screenshot({ path: ".pio/mobile-en.png", fullPage: true });
+    await page.click("#sine");
+    await page.selectOption("#shape", { index: 3 });
+    await page.click("#toScript");
+    await page.waitForSelector("#scripts[open]");
+    assert.match(await page.inputValue("#source"), /^once\nrise /);
+    await page.click("#closeScripts");
     assert.deepEqual(errors, []);
     console.log("Browser tests passed.");
   } finally {
+    fs.rmSync(store, { recursive: true });
     await browser.close();
   }
 })().catch((err) => {

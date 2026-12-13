@@ -16,7 +16,7 @@ if "Import" in globals():
     Import("env")
     image = Path(env.subst("$PROJECT_DIR")) / "assets/esp32c6-v3.0.7.bin"
     check(image.read_bytes())
-    env.Depends("$BUILD_DIR/src/hosted_firmware.S.o", str(image))
+    env.Depends("$BUILD_DIR/src/network/hosted_firmware.S.o", str(image))
 elif __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
     image = (root / "assets/esp32c6-v3.0.7.bin").read_bytes()

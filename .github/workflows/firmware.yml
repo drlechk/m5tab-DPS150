@@ -23,7 +23,7 @@ jobs:
       - name: Test controller, network and C6 update logic
         run: |
           mkdir -p .pio
-          for test in protocol network c6; do
+          for test in protocol network c6 scripts; do
             clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -Iinclude test/$test.cpp -o .pio/$test
             .pio/$test
           done

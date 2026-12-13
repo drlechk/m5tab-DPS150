@@ -1,0 +1,5 @@
+.pio
+components
+managed_components
+installer/dist
+installer/package-lock.json

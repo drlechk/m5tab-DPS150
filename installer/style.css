@@ -662,3 +662,60 @@ progress {
     scroll-behavior: auto !important;
   }
 }
+
+.product {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--mint);
+}
+#scripting .intro p + p {
+  margin-top: 16px;
+}
+#scripting .link {
+  display: inline-flex;
+  color: var(--mint);
+  margin-top: 22px;
+}
+.example {
+  min-width: 0;
+  padding: clamp(16px, 3vw, 34px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+}
+.example-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--soft);
+}
+#copy-script {
+  color: var(--mint);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.example pre {
+  font-size: clamp(12px, 1.3vw, 16px);
+  line-height: 1.75;
+  color: var(--text);
+  overflow: auto;
+  margin: 18px 0;
+}
+.example code {
+  font: inherit;
+}
+.profile {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 15px 0 6px;
+}
+.example p {
+  font-size: 14px;
+  margin-top: 18px;
+}

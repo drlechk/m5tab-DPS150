@@ -90,3 +90,18 @@ connect.onclick = async () => {
     popup.querySelector(".close").hidden = popup.querySelector(".link").hidden = false;
   }
 };
+
+$("#copy-script").onclick = async function () {
+  const code = $("#example-code");
+  try {
+    await navigator.clipboard.writeText(code.textContent);
+    this.textContent = "Copied";
+  } catch {
+    const selection = window.getSelection();
+    selection.selectAllChildren(code);
+    this.textContent = "Select and copy";
+  }
+  setTimeout(() => {
+    this.textContent = "Copy script";
+  }, 2200);
+};

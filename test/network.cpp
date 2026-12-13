@@ -1,4 +1,4 @@
-#include "DpsNetwork.h"
+#include "network/DpsNetwork.h"
 #include <cassert>
 #include <cstring>
 #include <iostream>
@@ -33,7 +33,7 @@ int main() {
   info.apIp[0] = 0;
   assert(info.requireCode() && info.acceptsHost("10.1.2.3") && !info.acceptsHost("192.168.4.1"));
   info.mode = WifiMode::Both;
-  strcpy(info.apIp,"192.168.54.1");
+  strcpy(info.apIp, "192.168.54.1");
   assert(info.requireCode() && info.acceptsHost("192.168.54.1") && info.acceptsHost("10.1.2.3:80"));
   plan = {};
   plan.mode = WifiMode::Both;

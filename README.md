@@ -1,8 +1,8 @@
 # DPS 150 for M5Stack Tab5
 
-Control a FNIRSI DPS-150 from a Tab5 touchscreen, a browser or a PC serial application. The tablet connects to the power supply over USB-A and serves the web interface locally. No Internet connection is required to use it.
+Control a [FNIRSI DPS-150](https://www.fnirsi.com/products/dps-150) from a Tab5 touchscreen, a browser or a PC serial application. The tablet connects to the power supply over USB-A and serves the web interface locally. No Internet connection is required to use it.
 
-[Install from your browser](https://drlechk.github.io/m5tab-DPS150/) · [Download firmware](https://github.com/drlechk/m5tab-DPS150/releases/latest) · [Changelog](CHANGELOG.md) · [Web preview](docs/screenshots/web.png) · [Mobile preview](docs/screenshots/mobile.png)
+[Install from your browser](https://drlechk.github.io/m5tab-DPS150/) · [Download firmware](https://github.com/drlechk/m5tab-DPS150/releases/latest) · [Script guide](docs/scripting.md) · [Changelog](CHANGELOG.md) · [Web preview](docs/screenshots/web.png) · [Mobile preview](docs/screenshots/mobile.png)
 
 <img src="docs/screenshots/tablet.png" width="300" alt="Tab5 dashboard with simulated voltage, current and power traces"> <img src="docs/screenshots/program.png" width="300" alt="Voltage program with a linear ramp">
 
@@ -12,7 +12,7 @@ Control a FNIRSI DPS-150 from a Tab5 touchscreen, a browser or a PC serial appli
 2. Keep the tablet powered during the first boot. It checks the ESP32-C6 Wi-Fi firmware and may update it and restart.
 3. Power the DPS separately. Connect the **Micro-USB data port** on the DPS to the **USB-A host** on the Tab5 with a data cable. The USB-C input on the DPS supplies power. Leave the load disconnected for initial testing.
 4. Tap the USB icon next to Wi-Fi to check the model, firmware and packet counters. Compare the readings, limits and output state with the power supply before connecting a load.
-5. The tablet starts in English. Use **Settings → Deutsch** or **English** to change languages. The selection survives restarts. [German Wi-Fi example](docs/screenshots/wifi-german.png). The browser interface is in German.
+5. The tablet starts in English. Use **Settings → Deutsch** or **English** to change languages. The selection survives restarts. [German Wi-Fi example](docs/screenshots/wifi-german.png). The browser starts in German. Select **EN** or open `/?lang=en` for English.
 
 **Check the output on the DPS itself before disconnecting cables.** Boot, USB release and reconnection do not send an output switching command. The last output state and setpoints can remain active after a disconnect.
 
@@ -25,7 +25,7 @@ For a **fresh install**, download the versioned factory image and SHA256SUMS fro
 ```sh
 python -m pip install "esptool>=5,<6"
 python -m esptool --chip esp32p4 --port PORT flash-id
-python -m esptool --chip esp32p4 --port PORT write-flash 0x0 DPS-150-Tab5-1.2.0.factory.bin
+python -m esptool --chip esp32p4 --port PORT write-flash 0x0 DPS-150-Tab5-1.3.0.factory.bin
 ```
 
 For an **update** of a Tab5 already using this project's partition layout, download the four individual binaries from one release. Verify them against SHA256SUMS (PARTS.SHA256 on older releases). The following command leaves the settings partition at 0x9000 intact.
@@ -58,6 +58,25 @@ Select **Prog.** and choose a waveform and **Once** or **Repeat**. The first thr
 | 10 steps | Increases in ten equal steps over one sweep |
 
 A falling ramp starts at the **maximum**. All other shapes start at the minimum. The tablet computes the voltage from elapsed time, rounds to 10 mV and verifies changes before sending the next step. Actual timing and settling depend on USB latency, the supply and the load. **Stop** holds the last setpoint. Once holds the final value after one cycle. Sine, triangle and square finish at minimum. Repeated ramps and staircases jump back to the start at each cycle boundary. Protection events, missing acknowledgements, unexpected setpoint changes or USB loss stop the program. Closing a browser or changing Wi-Fi does not stop it.
+
+## Script editor and GPIO
+
+Open **Scripts** (**Skripte**) in the tablet's web interface. Edit one of six templates or duplicate it into one of six custom slots. The editor previews the voltage curve and checks each instruction before saving. Use **Prog. → My scripts** on the tablet to run a saved profile without a browser. The power supply's own M1–M6 presets stay independent.
+
+<img src="docs/screenshots/editor.png" width="370" alt="Web script editor with a GPIO example"> <img src="docs/screenshots/scripts.png" width="280" alt="Saved voltage profile, trigger input and measurement output on Tab5">
+
+This profile repeats three times. Each rising edge on G53 starts a ramp. G54 signals when measured current reaches 0.500 A and goes low again at 0.475 A.
+
+```text
+repeat 3
+out G54 current >= 0.500 0.025
+wait G53 rising 30 20 down
+ramp 0.00 3.30 4
+hold 3.30 2
+ramp 3.30 0.00 4
+```
+
+Check pin assignments and the initial setpoint before enabling output. A wait holds the previous setpoint. Read the [scripting guide](docs/scripting.md) for all commands, supported PORT.A, EXT and M5-Bus pins, timing, hysteresis, limits and the local script API.
 
 ## Serial DPS emulation
 
@@ -96,6 +115,19 @@ An **open AP** allows anyone in range to see measurements. On an open AP or when
 | `session,3,min_mV,max_mV,frequency_mHz,shape,repeat` | Start program. Shape 0–5 selects sine, triangle, square, rise, fall or steps. Use 0 for once or 1 for repeat. Omitting repeat selects the shape default. Omitting both selects repeating sine. |
 | `session,4,0` | Stop the program |
 
+## Project layout
+
+| Directory | Contents |
+| --- | --- |
+| `include/control`, `src/control` | DPS protocol, controller, USB writer and serial bridge |
+| `include/scripting`, `src/scripting` | Script compiler, timeline, trigger rules and LittleFS library |
+| `include/hardware`, `src/hardware` | Display, camera, QR scanner and GPIO driver |
+| `include/ui`, `src/ui` | LVGL screens, translations, layout and fonts |
+| `include/network`, `src/network` | Wi-Fi, access point and C6 firmware |
+| `include/web`, `src/web`, `web` | HTTP handlers and the tablet's offline browser interface |
+| `installer` | GitHub Pages site and Web Serial installer |
+| `scripts`, `test`, `docs` | Build and release tools, test fixtures and documentation |
+
 ## Build and test
 
 Install PlatformIO Core with Python 3.11. The first build downloads the ESP-IDF and Arduino dependencies and prepares the LVGL simulator libraries.
@@ -105,10 +137,10 @@ pio run -e tab5
 pio run -e tab5 -t upload --upload-port PORT
 ```
 
-The combined image is `.pio/build/tab5/firmware.factory.bin`. The app-only image is `firmware.bin` at 0x10000. To extend the tablet translations, use matching keys and format placeholders in [English](include/lang/en.inc) and [German](include/lang/de.inc). The language selection is in [Language.h](include/Language.h).
+The combined image is `.pio/build/tab5/firmware.factory.bin`. The app-only image is `firmware.bin` at 0x10000. To extend the tablet translations, use matching keys and format placeholders in [English](include/ui/lang/en.inc) and [German](include/ui/lang/de.inc). The language selection is in [Language.h](include/ui/Language.h).
 
 ```sh
-for test in protocol network c6; do
+for test in protocol network c6 scripts; do
   c++ -std=c++17 -Wall -Wextra -Werror -Iinclude test/$test.cpp -o .pio/$test && .pio/$test
 done
 python3 scripts/check_c6.py
@@ -122,7 +154,9 @@ npm install --prefix .pio/webtest playwright@1.55.1
 NODE_PATH=.pio/webtest/node_modules node test/web.cjs
 ```
 
-These tests use captures, simulated UI events and intercepted HTTP requests. They never write to a connected power supply. The screenshots use simulated traces.
+These tests use captures, simulated UI events and intercepted HTTP requests. They never write to a connected power supply. The screenshots use simulated traces. After both simulators pass, run `python3 scripts/screenshots.py` with ImageMagick 7 to regenerate the English Pages images. The Pages installer imports only these English captures. Local German test captures are kept separate.
+
+Use the repository's `.clang-format` for C/C++ and `.prettierrc.json` for browser and installer code. Leave generated fonts and vendored components untouched. The build inlines the CSS and JavaScript from `web/` with `scripts/embed_web.py`.
 
 For a new release, update `PROJECT_VER` in CMakeLists.txt, add a matching section to [CHANGELOG.md](CHANGELOG.md), commit and push a matching `vX.Y.Z` tag. The [workflow](.github/workflows/firmware.yml) runs tests, verifies the image version, and publishes the factory image and its SHA-256 with that section as release notes.
 
@@ -132,12 +166,12 @@ For a new release, update `PROJECT_VER` in CMakeLists.txt, add a matching sectio
 
 The browser uses [Espressif esptool-js](https://github.com/espressif/esptool-js) over Web Serial. It verifies the download, checks the ESP32-P4 and flash size, writes the combined image at 0x0 and verifies the flash contents before reset. The browser cannot identify the exact board model from the chip alone. Select only your Tab5. All fonts, scripts and firmware are served locally by the static site.
 
-To preview the installer after building the firmware and packaging it with <code>python3 scripts/release.py v1.2.0</code>, use Node.js 22 or newer and run the following from the project root. Match RELEASE_TAG to the packaged build.
+To preview the installer after building the firmware and packaging it with <code>python3 scripts/release.py v1.3.0</code>, use Node.js 22 or newer and run the following from the project root. Match RELEASE_TAG to the packaged build.
 
 ```sh
 cd installer
 npm ci
-RELEASE_TAG=v1.2.0 npm run build
+RELEASE_TAG=v1.3.0 npm run build
 node --test test.mjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 ```

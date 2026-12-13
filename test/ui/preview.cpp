@@ -1,5 +1,7 @@
 #include "App.h"
-#include "C6Firmware.h"
+#include "scripting/ScriptLibrary.h"
+#include <filesystem>
+#include "network/C6Firmware.h"
 #include "../WifiQrMock.h"
 #include <lvgl.h>
 #include <fstream>
@@ -37,7 +39,10 @@ lv_obj_t* findKey(lv_obj_t* o, const char* text) {
 }
 void click(const char* label) {
   auto* o = findKey(lv_screen_active(), label);
-  if (!o || lv_obj_has_state(o, LV_STATE_DISABLED)) { fprintf(stderr, "Cannot click %s\n", label); std::abort(); }
+  if (!o || lv_obj_has_state(o, LV_STATE_DISABLED)) {
+    fprintf(stderr, "Cannot click %s\n", label);
+    std::abort();
+  }
   lv_obj_send_event(o, LV_EVENT_CLICKED, nullptr);
   lv_tick_inc(60);
   lv_timer_handler();
@@ -71,10 +76,29 @@ int main() {
   lv_display_set_buffers(display, screen, nullptr, sizeof(screen), LV_DISPLAY_RENDER_MODE_FULL);
   lv_display_set_flush_cb(display,
                           [](lv_display_t* d, const lv_area_t*, uint8_t*) { lv_display_flush_ready(d); });
-  device.init(storage);
+  std::filesystem::create_directories(".pio/preview/scripts");
+  scripts.load(".pio/preview/scripts");
+  if (scripts.change(
+          6, scripts.get(6).revision(),
+          {"GPIO ramp",
+           "repeat 3\nout G54 current >= 0.500 0.025\nwait G53 rising 30 20 down\n"
+           "ramp 0.00 3.30 4\nhold 3.30 2\nramp 3.30 1.00 2\ntriangle 1.00 3.30 0.25\nramp 1.00 0.00 2",
+           true}))
+    return 39;
+  device.init(storage, [](int, PinMode) { return 0; });
+  showSplash();
   initUi(storage + History);
+  lv_tick_inc(600);
+  capture(".pio/splash.ppm");
+  if (!findKey(lv_layer_top(), "M5STACK TAB5")) return 37;
+  lv_tick_inc(900);
+  now += 900;
+  refreshUi(now, 100);
+  lv_tick_inc(400);
+  now += 400;
   device.setUsb({UsbStage::Waiting, 0, 0, 0, 0, 0, true});
   capture(".pio/offline.ppm", 100);
+  if (lv_obj_get_child_count(lv_layer_top())) return 38;
   auto* usb = findKey(lv_screen_active(), LV_SYMBOL_USB);
   auto* wifi = findKey(lv_screen_active(), LV_SYMBOL_WIFI);
   if (!usb || !wifi || lv_obj_get_x(usb) + lv_obj_get_width(usb) >= lv_obj_get_x(wifi)) return 6;
@@ -117,6 +141,21 @@ int main() {
   click("Ramp up");
   now += 100;
   capture(".pio/program.ppm");
+  click("My scripts");
+  click("GPIO ramp");
+  now += 100;
+  capture(".pio/scripts.ppm");
+  if (!findKey(lv_screen_active(), "OUT    G54")) return 40;
+  click("Start program");
+  if (!device.snapshot().running || !device.stopProgram(device.snapshot().session)) return 41;
+  now += 100;
+  refreshUi(now, 83);
+  click("Prog.");
+  click("Templates");
+  click(LV_SYMBOL_CLOSE);
+  click("Memory");
+  now += 100;
+  capture(".pio/memory-en.ppm");
   click(LV_SYMBOL_CLOSE);
   click(LV_SYMBOL_USB);
   now += 100;
@@ -132,7 +171,8 @@ int main() {
   capture(".pio/read-only.ppm");
   if (!findKey(lv_screen_active(), en::pcLast) || !findKey(lv_screen_active(), "3.27") ||
       !lv_obj_has_state(findKey(lv_screen_active(), "Set voltage"), LV_STATE_DISABLED) ||
-      !lv_obj_has_state(findKey(lv_screen_active(), LV_SYMBOL_STOP "  OFF"), LV_STATE_DISABLED)) return 29;
+      !lv_obj_has_state(findKey(lv_screen_active(), LV_SYMBOL_STOP "  OFF"), LV_STATE_DISABLED))
+    return 29;
   click(LV_SYMBOL_USB);
   now += 100;
   capture(".pio/bridge-late.ppm");
@@ -206,7 +246,8 @@ int main() {
   bool checked = false;
   for (unsigned j = 0; j < lv_obj_get_child_count(panel); ++j) {
     auto* label = lv_obj_get_child(panel, j);
-    if (!lv_obj_check_type(label, &lv_label_class) || strcmp(lv_label_get_text(label), de::noNetwork)) continue;
+    if (!lv_obj_check_type(label, &lv_label_class) || strcmp(lv_label_get_text(label), de::noNetwork))
+      continue;
     const auto* font = lv_obj_get_style_text_font(label, LV_PART_MAIN);
     for (char32_t letter : std::u32string(U"ÄÖÜäöüß")) {
       lv_font_glyph_dsc_t glyph{};
@@ -231,7 +272,8 @@ int main() {
   click("Anwenden");
   WifiPlan plan;
   if (!network.take(plan) || !plan.open || plan.mode != WifiMode::Both ||
-      strcmp(plan.scanned.ssid, "Testnetz")) return 21;
+      strcmp(plan.scanned.ssid, "Testnetz"))
+    return 21;
   net.open = true;
   net.mode = WifiMode::Both;
   net.message = de::wifiConnected;

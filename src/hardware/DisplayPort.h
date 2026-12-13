@@ -12,4 +12,4 @@ struct Stats {
   uint64_t totalRenderUs;
 };
 Stats takeStats();
-}
+}  // namespace dps::displayport

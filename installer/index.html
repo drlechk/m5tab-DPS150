@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#080f17" />
     <meta
       name="description"
-      content="Install the open-source FNIRSI DPS-150 controller on M5Stack Tab5. Monitor live charts, program voltage sweeps and control your power supply over USB or Wi-Fi."
+      content="Install the open-source FNIRSI DPS-150 controller on M5Stack Tab5. Write voltage scripts with GPIO triggers and monitor voltage, current and power on the tablet or in a browser."
     />
     <title>DPS 150 for Tab5 · Firmware installer</title>
     <link rel="icon" href="mark.svg" type="image/svg+xml" />
@@ -33,7 +33,7 @@
     <header class="wrap">
       <a class="brand" href="./"><img src="mark.svg" alt="" width="34" height="32" />DPS 150</a>
       <nav aria-label="Main">
-        <a href="#preview">Screenshots</a><a href="#setup">Setup</a>
+        <a href="#preview">Screenshots</a><a href="#scripting">Scripting</a><a href="#setup">Setup</a>
         <a class="repo" href="https://github.com/drlechk/m5tab-DPS150"
           ><svg><use href="#github" /></svg>GitHub<svg><use href="#arrow" /></svg
         ></a>
@@ -47,8 +47,10 @@
           ></a>
           <h1>DPS 150<br /><em>for Tab5</em></h1>
           <p>
-            Turn your M5Stack Tab5 into a touchscreen controller for the FNIRSI DPS-150. Track live
-            measurements, recall presets and run voltage sweeps from your bench.
+            Control the
+            <a class="product" href="https://www.fnirsi.com/products/dps-150">FNIRSI DPS-150</a> from your
+            M5Stack Tab5. Watch live measurements, build voltage profiles in your browser and run them from
+            the touchscreen.
           </p>
           <div class="actions">
             <button class="primary" data-open>
@@ -105,6 +107,22 @@
                 ></span
               >
             </button>
+            <button data-shot="editor" aria-pressed="false">
+              <i></i
+              ><span
+                >Script editor<small
+                  >Edit or duplicate a template, check the voltage curve and save it on the Tab5.</small
+                ></span
+              >
+            </button>
+            <button data-shot="scripts" aria-pressed="false">
+              <i></i
+              ><span
+                >Scripts on Tab5<small
+                  >Check the voltage range, cycle count and GPIO assignments before you start.</small
+                ></span
+              >
+            </button>
             <button data-shot="memory" aria-pressed="false">
               <i></i
               ><span
@@ -119,6 +137,12 @@
                 ></span
               >
             </button>
+            <button data-shot="splash" aria-pressed="false">
+              <i></i
+              ><span
+                >Startup<small>The progress bar follows startup while USB and Wi-Fi initialize.</small></span
+              >
+            </button>
           </div>
         </div>
         <div class="gallery">
@@ -128,9 +152,58 @@
           <span class="mono">Simulated data &nbsp; · &nbsp; Click to enlarge</span>
         </div>
       </section>
+      <section id="scripting" class="wrap band">
+        <div class="intro">
+          <div class="eyebrow mono">02 &nbsp; / &nbsp; Scripting · v1.3.0</div>
+          <h2>Run a sweep on a signal</h2>
+          <p>
+            Open <strong>Scripts</strong> in the Tab5 web interface. Start with one of six templates or
+            combine ramps, holds and waveforms. Save your profile on the tablet and select it under
+            <strong>Prog. → My scripts</strong>. You can close the browser during playback.
+          </p>
+          <p>
+            In this example, a rising edge on G53 starts each cycle. G54 goes high at 0.500 A and returns low
+            at 0.475 A. You can also use measured voltage or power.
+          </p>
+          <a class="link" href="https://github.com/drlechk/m5tab-DPS150/blob/main/docs/scripting.md"
+            >Read the scripting guide <svg><use href="#arrow" /></svg
+          ></a>
+        </div>
+        <div class="example">
+          <div class="example-head">
+            <span class="mono">GPIO ramp</span><button id="copy-script">Copy script</button>
+          </div>
+          <pre class="mono"><code id="example-code">repeat 3
+out G54 current &gt;= 0.500 0.025
+wait G53 rising 30 20 down
+ramp 0.00 3.30 4
+hold 3.30 2
+ramp 3.30 1.00 2
+triangle 1.00 3.30 0.25
+ramp 1.00 0.00 2</code></pre>
+          <svg
+            class="profile"
+            viewBox="0 0 448 110"
+            role="img"
+            aria-label="One cycle from zero to 3.30 volts and back over 14 seconds"
+          >
+            <path
+              d="M0 10H448 M0 55H448 M0 100H448 M128 0V110 M192 0V110 M256 0V110 M384 0V110"
+              stroke="var(--line)"
+              stroke-width="1"
+            />
+            <path d="M0 100L128 10H192L256 73L320 10L384 73L448 100" stroke="var(--gold)" stroke-width="3" />
+          </svg>
+          <div class="example-head mono"><span>0.00 – 3.30 V</span><span>3 × 14 s + waits</span></div>
+          <p>
+            Use unused 3.3 V logic pins only. Check the starting setpoint, current limit and protection
+            settings before enabling the output. Stop holds the last voltage. OFF switches the output off.
+          </p>
+        </div>
+      </section>
       <section id="setup" class="wrap band">
         <div class="intro">
-          <div class="eyebrow mono">02 &nbsp; / &nbsp; Installation</div>
+          <div class="eyebrow mono">03 &nbsp; / &nbsp; Installation</div>
           <h2>Set up your Tab5</h2>
           <p>
             Use desktop Chrome or Edge with Web Serial. The installer runs in your browser and checks the
