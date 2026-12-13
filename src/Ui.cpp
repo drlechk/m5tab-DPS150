@@ -17,7 +17,8 @@ using Font = const lv_font_t*;
 constexpr unsigned bg = 0x080f17, panel = 0x101c28, line = 0x263c50, button = 0x1e3348;
 constexpr unsigned white = 0xedf3ff, muted = 0x99aec5, mint = 0x51dccc, purple = 0xb69aff, gold = 0xffbf69,
                    red = 0xff8185;
-constexpr unsigned colors[] = {mint, purple, gold};
+// DPS-150 channel colors are independent of buttons and warning states.
+constexpr unsigned colors[] = {0xffdc40, 0x36e4ff, 0xdc79ff};
 constexpr int spans[] = {5, 15, 30, 60};
 constexpr uint8_t regs[] = {Voltage, Current, Ovp, Ocp};
 const char* fieldName(int index) {
@@ -32,7 +33,7 @@ bool rebuild = false;
 Obj c6Summary, c6Headline, c6Hint, c6Progress, c6Install, c6Close, c6Versions;
 bool firmwareVisible = false;
 Obj root, subtitle, batt, wifi, values[3], bars[3], fields[4], fieldText[4], output, on, off, rate;
-Obj timeButtons[4], hold, canvas, axes[3], times[5], data[4], details, notice, empty;
+Obj timeButtons[4], hold, canvas, axes[3][5], times[5], data[4], details, notice, empty;
 Obj overlay = nullptr, entry, warning, modalOff, ssid = nullptr, password = nullptr;
 Obj slider = nullptr, sliderMax, apply;
 size_t plotted = 0;
@@ -261,7 +262,7 @@ void showTool(Tool page) {
     auto trace = lv_line_create(p);
     lv_line_set_points(trace, curve, 121);
     lv_obj_set_pos(trace, 54, 228);
-    lv_obj_set_style_line_color(trace, lv_color_hex(mint), 0);
+    lv_obj_set_style_line_color(trace, lv_color_hex(colors[0]), 0);
     lv_obj_set_style_line_width(trace, 4, 0);
     freqLabel = label(p, 28, 308, "", white, &lv_font_montserrat_20);
     key(p, 26, 365, 72, 78, "-", 111);
@@ -288,7 +289,7 @@ void showTool(Tool page) {
     int x = 26 + j * 274;
     label(p, x, 496, memory ? fieldName(j) : (j ? "Maximum" : "Minimum"), muted);
     snprintf(b, sizeof(b), "%.*f %s", amps ? 3 : 2, value / 1000., amps ? "A" : "V");
-    key(p, x, 532, 260, 90, b, 107 + j, button, amps ? purple : mint, &lv_font_montserrat_28);
+    key(p, x, 532, 260, 90, b, 107 + j, button, colors[amps ? 1 : 0], &lv_font_montserrat_28);
   }
   info = label(p, 28, 666, "", gold);
   lv_obj_set_width(info, 530);
@@ -546,12 +547,20 @@ void graph(size_t n, uint32_t end) {
     // Hysteresis prevents noise near a rounding boundary from pumping the axis.
     if (!n || span != lastSpan || peak > scale[j] * .96f || peak < scale[j] * .72f) {
       float unit = std::pow(10.f, std::floor(std::log10(peak)) - 1);
-      scale[j] = std::ceil(peak * 1.1f / unit) * unit;
-      char t[28];
-      snprintf(t, sizeof(t), "%.3g %s", scale[j], units[j]);
-      text(axes[j], n ? t : units[j]);
+      const float top = 4 * std::ceil(peak * 1.1f / (4 * unit)) * unit;
+      const bool changed = !n || top != scale[j] || span != lastSpan;
+      scale[j] = n ? top : 0;
+      if (changed) {
+        const bool milli = top < .1f;
+        for (int tick = 1; tick <= 4; ++tick) {
+          char t[28];
+          snprintf(t, sizeof(t), "%.4g%s%s", top * (milli ? 250.f : .25f) * tick,
+                   tick == 4 ? (milli ? " m" : " ") : "", tick == 4 ? units[j] : "");
+          text(axes[j][tick], n ? t : tick == 4 ? units[j] : "");
+        }
+      }
     }
-    const float factor = (h - 6) / scale[j];
+    const float factor = n ? (h - 6) / scale[j] : 0;
     auto row = [&](float value) { return h - 3 - std::clamp(int(value * factor), 0, h - 6); };
     int top = row(high), bottom = row(low) + 1;
     int y1 = n ? std::min(oldMin[j], top) : 0;
@@ -561,13 +570,15 @@ void graph(size_t n, uint32_t end) {
     auto* lane = pixels + j * h * w;
     for (int y = y1; y <= y2; ++y) {
       auto* lineStart = lane + y * w;
-      std::fill_n(lineStart, w, rgb(y % (h / 2) ? 0x0b1621 : line));
-      for (int x = 0; x < w; x += w / 8) lineStart[x] = rgb(0x1b2c3c);
+      const bool grid = y >= 3 && (y - 3) % ((h - 6) / 4) == 0;
+      std::fill_n(lineStart, w, rgb(grid ? line : 0x0b1621));
+      for (int x = w / 8; x < w - 1; x += w / 8) lineStart[x] = rgb(0x1b2c3c);
+      lineStart[0] = lineStart[w - 1] = rgb(0x52718a);
     }
     int x0 = 0, y0 = 0;
     const auto ink = rgb(colors[j]);
     for (size_t k = first; k < n; ++k) {
-      int x = w - 2 - int((end - history[k].ms) * (w - 2) / range);
+      int x = w - 3 - int((end - history[k].ms) * (w - 4) / range);
       int y = row(measurement(history[k], j));
       if (k == first || history[k].ms - history[k - 1].ms > 1000) {
         x0 = x;
@@ -588,7 +599,7 @@ void graph(size_t n, uint32_t end) {
     if (n) lv_obj_invalidate_area(canvas, &dirty);
   }
   if (!n) lv_obj_invalidate(canvas);
-  if (span == lastSpan) return;
+  if (n && span == lastSpan) return;
   lastSpan = span;
   for (int j = 0; j < 5; ++j) {
     char t[20];
@@ -615,7 +626,7 @@ void initUi(Sample* scratch) {
     auto o = box(root, 16 + 233 * j, 108, 222, 146, panel, 16, true);
     label(o, 14, 13, titles[j], colors[j], &lv_font_montserrat_20);
     label(o, 180, 13, units[j], colors[j], &lv_font_montserrat_20);
-    values[j] = label(o, 12, 48, "--", white, &lv_font_montserrat_48);
+    values[j] = label(o, 12, 48, "--", colors[j], &lv_font_montserrat_48);
     box(o, 14, 118, 192, 8, button, 4);
     bars[j] = box(o, 14, 118, 1, 8, colors[j], 4);
   }
@@ -649,10 +660,19 @@ void initUi(Sample* scratch) {
   lv_canvas_set_draw_buf(canvas, buf);
   lv_obj_set_pos(canvas, 96, 580);
   for (int j = 0; j < 3; ++j) {
-    axes[j] = label(root, 10, 580 + laneHeight * j, "", colors[j], &lv_font_montserrat_14);
-    label(root, 66, 580 + laneHeight * (j + 1) - 21, "0", muted, &lv_font_montserrat_14);
+    for (int tick = 0; tick <= 4; ++tick) {
+      const int y = laneHeight - 3 - tick * (laneHeight - 6) / 4;
+      auto axis = axes[j][tick] = label(root, 6, 580 + laneHeight * j + std::clamp(y - 8, 0, laneHeight - 18),
+                                       tick ? "" : "0", tick == 4 ? colors[j] : muted, &lv_font_montserrat_14);
+      lv_obj_set_width(axis, 82);
+      lv_obj_set_style_text_align(axis, LV_TEXT_ALIGN_RIGHT, 0);
+    }
   }
-  for (int j = 0; j < 5; ++j) times[j] = label(root, 77 + 148 * j, 1002, "", muted);
+  for (int j = 0; j < 5; ++j) {
+    auto t = times[j] = label(root, 56 + plotWidth * j / 4, 1002, "", muted);
+    lv_obj_set_width(t, j == 4 ? 40 : 80);
+    lv_obj_set_style_text_align(t, j == 4 ? LV_TEXT_ALIGN_RIGHT : LV_TEXT_ALIGN_CENTER, 0);
+  }
   graph(0);
   empty = label(root, 250, 768, UI(noData), muted, &lv_font_montserrat_20);
   auto stats = box(root, 16, 1138, 688, 89, panel, 14, true);

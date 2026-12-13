@@ -83,6 +83,13 @@ const fs = require("node:fs");
     assert.equal(commands[0], "9,219,1,3300,1000");
     await page.getByText("EIN", { exact: true }).first().waitFor();
     await page.screenshot({ path: ".pio/web.png", fullPage: true });
+    assert.deepEqual(await page.locator(".metric strong").evaluateAll(nodes =>
+      nodes.map(node => getComputedStyle(node).color)),
+      ["rgb(255, 220, 64)", "rgb(54, 228, 255)", "rgb(220, 121, 255)"]);
+    assert(await page.locator("canvas").evaluate(canvas => {
+      const column = canvas.getContext("2d").getImageData(canvas.width - 14, 0, 1, canvas.height - 25).data;
+      return column.every((v, i) => v === [82, 113, 138, 255][i % 4]);
+    }));
     await page.setViewportSize({ width: 375, height: 812 });
     await page.screenshot({ path: ".pio/mobile.png", fullPage: true });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

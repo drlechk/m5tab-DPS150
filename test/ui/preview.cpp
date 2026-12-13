@@ -105,6 +105,12 @@ int main() {
     device.feed(bytes.data(), 144, now);
   }
   capture(".pio/live.ppm");
+  // The voltage trace uses a 0..4 V scale for this fixture.
+  for (const char* tick : {"4 V", "3", "2", "1", "0", "-15 s", "0 s"})
+    if (!findKey(lv_screen_active(), tick)) return 33;
+  const auto edge = lv_color_to_u16(lv_color_hex(0x52718a));
+  for (int y = 580; y < 994; ++y)
+    if (screen[y * 720 + 703] != edge) return 34;
   if (lv_color_eq(offlineColor, lv_obj_get_style_text_color(icon, LV_PART_MAIN))) return 7;
   if (!findKey(lv_screen_active(), "Memory")) return 25;
   click("Prog.");

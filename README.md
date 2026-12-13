@@ -8,7 +8,7 @@ Control a FNIRSI DPS-150 from a Tab5 touchscreen, a browser or a PC serial appli
 
 ## Getting started
 
-1. Use a Tab5 with 16 MB flash. Connect its USB-C port to the computer. Download the combined **factory.bin** image and **SHA256SUMS** from the same release. Verify with `shasum -a 256 -c SHA256SUMS`. Flash the combined image at **0x0**. This replaces the existing application. For example, with esptool 5 use `esptool --chip esp32p4 --port PORT write-flash 0x0 DPS-150-Tab5-1.0.1.factory.bin`, replacing PORT with the Tab5 serial port.
+1. Use a Tab5 with 16 MB flash. Connect its USB-C port to the computer. Download the combined **factory.bin** image and **SHA256SUMS** from the same release. Verify with `shasum -a 256 -c SHA256SUMS`. Flash the combined image at **0x0**. This replaces the existing application. For example, with esptool 5 use `esptool --chip esp32p4 --port PORT write-flash 0x0 DPS-150-Tab5-1.1.0.factory.bin`, replacing PORT with the Tab5 serial port.
 2. Keep the tablet powered during the first boot. It checks the ESP32-C6 Wi-Fi firmware and may update it and restart.
 3. Power the DPS separately. Connect the **Micro-USB data port** on the DPS to the **USB-A host** on the Tab5 with a data cable. The USB-C input on the DPS supplies power. Leave the load disconnected for initial testing.
 4. Tap the USB icon next to Wi-Fi to check the model, firmware and packet counters. Compare the readings, limits and output state with the power supply before connecting a load.
@@ -21,7 +21,7 @@ Control a FNIRSI DPS-150 from a Tab5 touchscreen, a browser or a PC serial appli
 - Tap the voltage or current setpoint. Drag the slider, enter digits or use the fine adjustment buttons. Only **Set** sends the value. With the output on, a change takes effect immediately.
 - **ON** requires confirmation of both setpoints. **OFF** interrupts a running program and requests output shutdown. Check the readback. OVP and OCP are protective trip thresholds, separate from the operating setpoints.
 - The supply automatically regulates voltage (CV) until the load demands more than the current limit. In CC it reduces voltage to limit current. Set both limits to suit the load. The status shows the reported mode. The known protocol exposes register `0xDD` as a status value. There is no verified command for forcing CV or CC.
-- Choose a 5, 15, 30 or 60 second history. Pause freezes the chart while sampling continues. The three plots scale independently from zero. The rate in Hz counts received measurement packets, including unsolicited samples.
+- Choose a 5, 15, 30 or 60 second history. Pause freezes the chart while sampling continues. Yellow shows voltage, cyan shows current and purple shows power. Each chart has five scale marks from zero to the upper bound. The upper bound includes headroom above the measured peak. Small ranges use mV, mA or mW. The right edge marks the latest time. The rate in Hz counts received measurement packets, including unsolicited samples.
 - **Memory** manages M1–M6 on the DPS. Select a slot, edit both values or copy the active setpoints. Save overwrites that slot. Recall applies the stored pair with the output off. Both operations require the output off. Current is written and verified before voltage. Check both values if interrupted.
 - **Settings → Release USB** ends the tablet session. **Connect USB** starts a new session.
 

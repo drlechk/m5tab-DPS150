@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+- Match the DPS-150 channel colors on the tablet and in the browser. Voltage is yellow, current is cyan and power is purple.
+- Read each chart against five labeled levels, horizontal grid lines and a vertical line at the right edge. Small signals use milli-units.
+- Keep the time labels visible when switching the tablet language.
+
+Flash the combined factory image at **0x0** on the 16 MB Tab5. Verify the SHA-256 checksum first.
+
 ## 1.0.1
 
 - Render German umlauts and ß in 20 px tablet labels, including Wi-Fi network names and the empty selection message.

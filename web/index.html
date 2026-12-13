@@ -13,9 +13,11 @@
       --key: #1e3348;
       --fg: #edf3ff;
       --muted: #99aec5;
-      --v: #51dccc;
-      --i: #b69aff;
-      --w: #ffbf69;
+      --accent: #51dccc;
+      --warning: #ffbf69;
+      --v: #ffdc40;
+      --i: #36e4ff;
+      --w: #dc79ff;
       --red: #ff8185;
     }
     * {
@@ -53,7 +55,7 @@
       font-size: 29px;
       font-weight: 600;
       letter-spacing: -0.7px;
-      color: var(--v);
+      color: var(--accent);
       display: flex;
       align-items: center;
       gap: 10px;
@@ -108,7 +110,7 @@
     }
     .metric strong {
       display: block;
-      color: var(--fg);
+      color: var(--c);
       font-weight: 500;
       letter-spacing: -0.03em;
       font-size: clamp(24px, 5vw, 60px);
@@ -160,7 +162,7 @@
     }
     button:focus-visible,
     input:focus-visible {
-      outline: 2px solid var(--v);
+      outline: 2px solid var(--accent);
       outline-offset: 3px;
     }
     #tools {
@@ -175,7 +177,7 @@
     }
     .active,
     .primary {
-      background: var(--v);
+      background: var(--accent);
       color: var(--bg);
     }
     .danger {
@@ -204,7 +206,7 @@
       margin: 14px 0;
     }
     #out {
-      color: var(--v);
+      color: var(--accent);
     }
     #switches button {
       min-height: 54px;
@@ -238,7 +240,7 @@
     }
     #message {
       font-size: 14px;
-      color: var(--w);
+      color: var(--warning);
       min-height: 20px;
       margin-top: 14px;
     }
@@ -281,14 +283,14 @@
     #programs, #slots, #program .pair { margin-top: 16px; gap: 10px; }
     #slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     #slots button { padding: 8px 2px; font-size: 13px; white-space: pre-line; }
-    #slots [aria-pressed=true] { background: var(--v); color: var(--bg); }
+    #slots [aria-pressed=true] { background: var(--accent); color: var(--bg); }
     #shape { width: 100%; padding: 10px; background: var(--button, #1e3348); color: inherit; border: 0; border-radius: 10px; font: inherit; }
     #program input { font-size: 21px; margin: 5px 0; padding: 9px; min-width: 0; }
-    #program input[type=range] { accent-color: var(--v); padding: 0; }
+    #program input[type=range] { accent-color: var(--accent); padding: 0; }
     #program label { font-size: 14px; color: var(--muted); min-width: 0; }
     #program button { padding: 10px 6px; }
     #program small { display: block; margin-top: 8px; }
-    #programHint { color: var(--w); font-size: 14px; }
+    #programHint { color: var(--warning); font-size: 14px; }
     #program [hidden] { display: none; }
     #access { margin-top: 16px; }
     #access input { font-size: 19px; margin: 6px 0 0; letter-spacing: .15em; }
@@ -336,6 +338,7 @@
         padding: 14px 10px;
       }
       h1 {
+        white-space: nowrap;
         font-size: 22px;
       }
       #link {
@@ -814,7 +817,7 @@
           : s.usb || "USB startet";
       $("#link").style.setProperty(
         "--dot",
-        s.online ? (s.fault === "OK" ? colors[0] : colors[2]) : "#99aec5",
+        s.online ? (s.fault === "OK" ? "var(--accent)" : "var(--red)") : "#99aec5",
       );
       metrics.forEach((o, k) => {
         const value = s[channels[k][2]];
@@ -891,7 +894,7 @@
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
-      const x0 = 57,
+      const x0 = 66,
         graph = w - x0 - 14,
         dh = (h - 25) / 3;
       const data = frozen || samples,
@@ -914,28 +917,30 @@
         ctx.stroke();
         ctx.fillText(((j - 4) * seconds) / 4 + " s", x, h - 4);
       }
-      ctx.textAlign = "left";
+      ctx.textAlign = "right";
       channels.forEach(([, unit], k) => {
         const peak = visible.reduce((m, a) => Math.max(m, a[k + 1]), k === 1 ? 0.001 : 0.01);
         if (peak > scales[k] * .96 || peak < scales[k] * .72) {
           const step = 10 ** (Math.floor(Math.log10(peak)) - 1);
-          scales[k] = Math.ceil((peak * 1.1) / step) * step;
+          scales[k] = 4 * Math.ceil((peak * 1.1) / (4 * step)) * step;
         }
         const top = scales[k];
         const base = dh * (k + 1);
         ctx.strokeStyle = "#263c50";
         ctx.lineWidth = 1;
-        for (let i = 0; i < 3; i++) {
-          const y = base - (i * dh) / 2;
+        const milli = top < .1;
+        const suffix = (milli ? " m" : " ") + unit;
+        for (let i = 0; i <= 4; i++) {
+          const y = base - 3 - (dh - 6) * i / 4;
           ctx.beginPath();
           ctx.moveTo(x0, y);
           ctx.lineTo(x0 + graph, y);
           ctx.stroke();
+          const value = Number((top * i * (milli ? 250 : .25)).toPrecision(4));
+          const label = i === 4 ? (visible.length ? value + suffix : unit) : visible.length || !i ? value : "";
+          ctx.fillStyle = i === 4 ? colors[k] : "#99aec5";
+          ctx.fillText(label, x0 - 8, i === 4 ? base - dh + 13 : i === 0 ? base - 4 : y + 4);
         }
-        ctx.fillStyle = colors[k];
-        ctx.fillText((visible.length ? Number(top.toPrecision(3)) + " " : "") + unit, 0, base - dh + 14);
-        ctx.fillStyle = "#99aec5";
-        ctx.fillText("0", 38, base - 4);
         ctx.strokeStyle = colors[k];
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -947,6 +952,14 @@
         });
         ctx.stroke();
       });
+      ctx.strokeStyle = "#52718a";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (const x of [x0, x0 + graph]) {
+        ctx.moveTo(x + .5, 0);
+        ctx.lineTo(x + .5, 3 * dh);
+      }
+      ctx.stroke();
     }
     document.querySelectorAll("#tools button:not(#hold)").forEach(
       (o) =>
