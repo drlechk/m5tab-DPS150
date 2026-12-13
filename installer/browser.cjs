@@ -72,6 +72,18 @@ const path = require("node:path");
     await unsupported.goto(page.url());
     await unsupported.click(".hero [data-open]");
     await unsupported.getByText(/Web Serial is unavailable/).waitFor();
+    await page.click("a[href='storage.html']");
+    await page.waitForSelector("#check:enabled");
+    assert(await page.isHidden("#repair"));
+    await page.click("#check");
+    await page.getByText(/Cancelled/).waitFor();
+    assert(await page.isHidden("#backup"));
+    assert(await page.isDisabled("#reset"));
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.setViewportSize({ width: 1250, height: 940 });
+    await page.screenshot({ path: "../.pio/store-check.png" });
+    await unsupported.goto(page.url());
+    assert(await unsupported.isDisabled("#check"));
     assert.deepEqual(errors, []);
     console.log(
       "Landing page, responsive views, gallery, consent, cancellation and unsupported browser passed",

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Check script storage · DPS 150 for Tab5</title>
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="storage.js"></script>
+  </head>
+  <body>
+    <header class="wrap">
+      <a class="brand" href="./"><img src="mark.svg" alt="" width="34" height="32" />DPS 150</a>
+      <a href="./#setup">Back to setup</a>
+    </header>
+    <main class="wrap storage" data-table="{{table}}" data-app="{{app}}" data-length="{{length}}">
+      <div class="eyebrow mono">Tab5 &nbsp; / &nbsp; {{tag}}</div>
+      <h2>Check script storage</h2>
+      <p>
+        Use this if the script editor reports “Script storage unavailable”. This tool supports the current web
+        installer release and v1.3.0. The installer preserves this area, which can contain data from an
+        earlier application.
+      </p>
+      <section class="example">
+        <h3>1 &nbsp; Read the tablet</h3>
+        <p>
+          Stop any program, switch off the output and disconnect the DPS. Connect the Tab5 over USB-C and
+          close serial monitors. Choose the Espressif USB Serial/JTAG port.
+        </p>
+        <p>
+          This check restarts the tablet and reads the script partition locally. It writes nothing to flash.
+          Your data stays on this computer.
+        </p>
+        <button class="primary" id="check" disabled>Choose port and check</button>
+      </section>
+      <p id="state" role="status">Use desktop Chrome or Edge with Web Serial.</p>
+      <section class="example" id="backup" hidden>
+        <h3>2 &nbsp; Save a backup</h3>
+        <p>
+          Keep this raw partition image private. It may contain data from an earlier application. The tool
+          will read the saved file back and compare every byte.
+        </p>
+        <button class="primary" id="save">Save and verify backup</button>
+        <p id="saved" role="status"></p>
+      </section>
+      <section class="example" id="repair" hidden>
+        <h3>3 &nbsp; Reset script storage</h3>
+        <p>
+          Only continue if the script editor still reports unavailable storage and you no longer need the old
+          data on the tablet. The firmware and Wi-Fi settings stay in place.
+        </p>
+        <label
+          ><input id="consent" type="checkbox" />I understand this permanently erases the entire script
+          partition on this Tab5, including any unreadable scripts and older files.</label
+        >
+        <button class="primary" id="reset" disabled>Choose same port and erase</button>
+        <p id="result" role="status"></p>
+      </section>
+    </main>
+    <footer class="wrap">
+      <span>© 2026 drlechk · <a href="LICENSE.txt">MIT License</a></span
+      ><a href="third-party.txt">Third-party notices</a>
+    </footer>
+  </body>
+</html>

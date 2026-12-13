@@ -41,6 +41,22 @@ const template = read("index.html", "utf8").replace(/\{\{(\w+)\}\}/g, (_, key) =
   return values[key];
 });
 write("dist/index.html", template);
+// The recovery tool may only target the script partition in this exact release layout.
+const table = data.subarray(0x8000, 0x8c00);
+if (
+  table.subarray(0x80, 0xa0).toString("hex") !==
+  "aa5001820000e10000001e007370696666730000000000000000000000000000"
+)
+  throw Error("Review script storage bounds for the new partition layout");
+const md5 = (bytes) => createHash("md5").update(bytes).digest("hex");
+write(
+  "dist/storage.html",
+  read("storage.html", "utf8")
+    .replaceAll("{{tag}}", tag)
+    .replace("{{table}}", md5(table))
+    .replace("{{app}}", md5(data.subarray(0x10000)))
+    .replace("{{length}}", String(data.length - 0x10000)),
+);
 write("dist/SHA256SUMS", hash + "  " + file + "\n");
 for (const name of ["tablet", "program", "web", "memory", "usb", "splash", "editor", "scripts"])
   cpSync("../docs/screenshots/" + name + ".png", "dist/" + name + ".png");
@@ -69,8 +85,8 @@ const notices = [
 });
 write("dist/third-party.txt", notices.join("\n\n"));
 await build({
-  entryPoints: ["main.js"],
-  outfile: "dist/install.js",
+  entryPoints: { install: "main.js", storage: "storage.js" },
+  outdir: "dist",
   bundle: true,
   minify: true,
   target: "es2022",

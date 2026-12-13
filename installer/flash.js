@@ -14,7 +14,7 @@ export async function verifyImage(bytes, hash, version) {
     throw Error("The release does not match the Tab5 firmware.");
 }
 
-export async function writeImage(loader, bytes, progress) {
+export async function connectTab5(loader) {
   await loader.main();
   if (loader.chip.CHIP_NAME !== "ESP32-P4" || loader.secureDownloadMode)
     throw Error("Expected a standard ESP32-P4. Check the selected USB port.");
@@ -23,6 +23,10 @@ export async function writeImage(loader, bytes, progress) {
     throw Error("This installer requires a standard Tab5 without secure boot or flash encryption.");
   if ((await loader.detectFlashSize()) !== "16MB")
     throw Error("Expected a 16 MB Tab5. No firmware was written.");
+}
+
+export async function writeImage(loader, bytes, progress) {
+  await connectTab5(loader);
   await loader.writeFlash({
     fileArray: [{ address: 0, data: bytes }],
     eraseAll: false,
@@ -46,6 +50,11 @@ export async function install(port, release, progress) {
   if (!response.ok) throw Error("Could not download the firmware. Please try again.");
   const data = new Uint8Array(await response.arrayBuffer());
   await verifyImage(data, release.hash, release.version);
+  progress("Connecting to the ESP32-P4…", 0);
+  return withLoader(port, (loader) => writeImage(loader, data, progress));
+}
+
+export async function withLoader(port, operation) {
   const transport = new Transport(port, false);
   const loader = new ESPLoader({
     transport,
@@ -55,8 +64,7 @@ export async function install(port, release, progress) {
     terminal: { clean() {}, write() {}, writeLine() {} },
   });
   try {
-    progress("Connecting to the ESP32-P4…", 0);
-    await writeImage(loader, data, progress);
+    return await operation(loader);
   } finally {
     await transport.disconnect().catch(() => {});
   }
