@@ -85,7 +85,7 @@ const fs = require("node:fs");
     await page.screenshot({ path: ".pio/web.png", fullPage: true });
     assert.deepEqual(await page.locator(".metric strong").evaluateAll(nodes =>
       nodes.map(node => getComputedStyle(node).color)),
-      ["rgb(255, 220, 64)", "rgb(54, 228, 255)", "rgb(220, 121, 255)"]);
+      ["rgb(255, 191, 105)", "rgb(81, 220, 204)", "rgb(182, 154, 255)"]);
     assert(await page.locator("canvas").evaluate(canvas => {
       const column = canvas.getContext("2d").getImageData(canvas.width - 14, 0, 1, canvas.height - 25).data;
       return column.every((v, i) => v === [82, 113, 138, 255][i % 4]);
@@ -154,18 +154,21 @@ const fs = require("node:fs");
     await page.fill("#freq", "0.20");
     await page.fill("#a", "1.00");
     await page.fill("#b", "3.00");
+    assert.equal(await page.inputValue("#playback"), "1");
+    await page.selectOption("#playback", "0");
     await page.screenshot({path:".pio/sine-web.png"});
     await page.click("#run");
     await page.getByText("Stopp", {exact:true}).click();
     await page.getByText("Prog.", {exact:true}).first().waitFor();
-    assert.deepEqual(commands.slice(7), ["9,3,1000,3000,200","9,4,0"]);
+    assert.deepEqual(commands.slice(7), ["9,3,1000,3000,200,0,0","9,4,0"]);
     await page.click("#sine");
     await page.selectOption("#shape", {index:3});
     assert.match(await page.textContent("#timing"), /5.00 s/);
+    await page.selectOption("#playback", "1");
     await page.click("#run");
     await page.getByText("Stopp", {exact:true}).click();
     await page.getByText("Prog.", {exact:true}).waitFor();
-    assert.deepEqual(commands.slice(9), ["9,3,1000,3000,200,3","9,4,0"]);
+    assert.deepEqual(commands.slice(9), ["9,3,1000,3000,200,3,1","9,4,0"]);
     assert(await page.isHidden("#access"));
     s.codeRequired = true;
     await page.waitForSelector("#webCode:visible");

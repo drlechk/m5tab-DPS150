@@ -8,13 +8,33 @@ Control a FNIRSI DPS-150 from a Tab5 touchscreen, a browser or a PC serial appli
 
 ## Getting started
 
-1. Use a Tab5 with 16 MB flash. Connect its USB-C port to the computer. Download the combined **factory.bin** image and **SHA256SUMS** from the same release. Verify with `shasum -a 256 -c SHA256SUMS`. Flash the combined image at **0x0**. This replaces the existing application. For example, with esptool 5 use `esptool --chip esp32p4 --port PORT write-flash 0x0 DPS-150-Tab5-1.1.0.factory.bin`, replacing PORT with the Tab5 serial port.
+1. Use a Tab5 with 16 MB flash. Connect its USB-C port to the computer. Download the combined **factory.bin** image and **SHA256SUMS** from the same release. Compare `shasum -a 256 IMAGE` against the factory entry in SHA256SUMS. Flash the combined image at **0x0**. This replaces the existing application. For example, with esptool 5 use `esptool --chip esp32p4 --port PORT write-flash 0x0 DPS-150-Tab5-1.2.0.factory.bin`, replacing PORT with the Tab5 serial port.
 2. Keep the tablet powered during the first boot. It checks the ESP32-C6 Wi-Fi firmware and may update it and restart.
 3. Power the DPS separately. Connect the **Micro-USB data port** on the DPS to the **USB-A host** on the Tab5 with a data cable. The USB-C input on the DPS supplies power. Leave the load disconnected for initial testing.
 4. Tap the USB icon next to Wi-Fi to check the model, firmware and packet counters. Compare the readings, limits and output state with the power supply before connecting a load.
 5. The tablet starts in English. Use **Settings → Deutsch** or **English** to change languages. The selection survives restarts. [German Wi-Fi example](docs/screenshots/wifi-german.png). The browser interface is in German.
 
 **Check the output on the DPS itself before disconnecting cables.** Boot, USB release and reconnection do not send an output switching command. The last output state and setpoints can remain active after a disconnect.
+
+## Flash with esptool
+
+Use a USB-C data cable, close the serial monitor and turn off DPS emulation. Stop any running program and check the output on the DPS before rebooting the tablet. Disconnect the DPS from USB-A for installation. Install [esptool 5](https://docs.espressif.com/projects/esptool/en/latest/esp32p4/esptool/basic-commands.html) in a Python environment. In these examples replace PORT with the Tab5 serial port, such as `COM5`, `/dev/ttyACM0` or `/dev/cu.usbmodem…`.
+
+For a **fresh install**, download the versioned factory image and SHA256SUMS from the same GitHub release. Compare its SHA-256 with that file. Replace the filename for other versions. This combined image overwrites settings including Wi-Fi credentials.
+
+```sh
+python -m pip install "esptool>=5,<6"
+python -m esptool --chip esp32p4 --port PORT flash-id
+python -m esptool --chip esp32p4 --port PORT write-flash 0x0 DPS-150-Tab5-1.2.0.factory.bin
+```
+
+For an **update** of a Tab5 already using this project's partition layout, download the four individual binaries from one release. Verify them against SHA256SUMS (PARTS.SHA256 on older releases). The following command leaves the settings partition at 0x9000 intact.
+
+```sh
+python -m esptool --chip esp32p4 --port PORT write-flash 0x2000 bootloader.bin 0x8000 partitions.bin 0xe000 boot_app0.bin 0x10000 firmware.bin
+```
+
+Use one method per installation. Wait for write verification and reset. If automatic connection fails, enter download mode following the [Tab5 instructions](https://docs.m5stack.com/en/core/Tab5) and retry with the port that appears.
 
 ## Touchscreen and browser
 
@@ -27,17 +47,17 @@ Control a FNIRSI DPS-150 from a Tab5 touchscreen, a browser or a PC serial appli
 
 ## Voltage programs
 
-Select **Prog.** and choose a waveform. Set the minimum and maximum voltage and the frequency (0.01–0.50 Hz) or duration (2–100 seconds). Check the current limit and protection settings, then manually enable the output before starting.
+Select **Prog.** and choose a waveform and **Once** or **Repeat**. The first three shapes default to Repeat and the other three to Once. Set the minimum and maximum voltage and the frequency (0.01–0.50 Hz) or duration (2–100 seconds). Check the current limit and protection settings, then manually enable the output before starting.
 
 | Shape | Behavior |
 | --- | --- |
-| Sine | Repeats from the minimum for smooth sweeps |
-| Triangle | Repeats linear rises and falls |
+| Sine | Starts from the minimum for smooth sweeps |
+| Triangle | Linear rise and fall |
 | Square | Alternates low and high with 50% duty cycle |
-| Ramp up / Ramp down | Moves linearly from one endpoint to the other once |
+| Ramp up / Ramp down | Moves linearly from one endpoint to the other |
 | 10 steps | Increases in ten equal steps over one sweep |
 
-A falling ramp starts at the **maximum**. All other shapes start at the minimum. The tablet computes the voltage from elapsed time, rounds to 10 mV and verifies changes before sending the next step. Actual timing and settling depend on USB latency, the supply and the load. **Stop** holds the last setpoint. Single sweeps hold their final value. Protection events, missing acknowledgements, unexpected setpoint changes or USB loss stop the program. Closing a browser or changing Wi-Fi does not stop it.
+A falling ramp starts at the **maximum**. All other shapes start at the minimum. The tablet computes the voltage from elapsed time, rounds to 10 mV and verifies changes before sending the next step. Actual timing and settling depend on USB latency, the supply and the load. **Stop** holds the last setpoint. Once holds the final value after one cycle. Sine, triangle and square finish at minimum. Repeated ramps and staircases jump back to the start at each cycle boundary. Protection events, missing acknowledgements, unexpected setpoint changes or USB loss stop the program. Closing a browser or changing Wi-Fi does not stop it.
 
 ## Serial DPS emulation
 
@@ -73,7 +93,7 @@ An **open AP** allows anyone in range to see measurements. On an open AP or when
 | `session,register,value` | 193 voltage or 209 OVP in mV, 194 current or 210 OCP in mA |
 | `session,219,1,mV,mA` / `session,219,0` | Enable with confirmed setpoints / disable |
 | `session,1,slot,mV,mA` / `session,2,slot,mV,mA` | Save / recall matching slot 1–6 |
-| `session,3,min_mV,max_mV,frequency_mHz,shape` | Start program. Shape 0–5 selects sine, triangle, square, rise, fall or steps. Omitting shape selects sine. |
+| `session,3,min_mV,max_mV,frequency_mHz,shape,repeat` | Start program. Shape 0–5 selects sine, triangle, square, rise, fall or steps. Use 0 for once or 1 for repeat. Omitting repeat selects the shape default. Omitting both selects repeating sine. |
 | `session,4,0` | Stop the program |
 
 ## Build and test

@@ -15,9 +15,9 @@
       --muted: #99aec5;
       --accent: #51dccc;
       --warning: #ffbf69;
-      --v: #ffdc40;
-      --i: #36e4ff;
-      --w: #dc79ff;
+      --v: #ffbf69;
+      --i: #51dccc;
+      --w: #b69aff;
       --red: #ff8185;
     }
     * {
@@ -284,7 +284,7 @@
     #slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     #slots button { padding: 8px 2px; font-size: 13px; white-space: pre-line; }
     #slots [aria-pressed=true] { background: var(--accent); color: var(--bg); }
-    #shape { width: 100%; padding: 10px; background: var(--button, #1e3348); color: inherit; border: 0; border-radius: 10px; font: inherit; }
+    #shape, #playback { width: 100%; padding: 10px; background: var(--button, #1e3348); color: inherit; border: 0; border-radius: 10px; font: inherit; }
     #program input { font-size: 21px; margin: 5px 0; padding: 9px; min-width: 0; }
     #program input[type=range] { accent-color: var(--accent); padding: 0; }
     #program label { font-size: 14px; color: var(--muted); min-width: 0; }
@@ -504,6 +504,9 @@
         <option>Sinus</option><option>Dreieck</option><option>Rechteck</option>
         <option>Rampe auf</option><option>Rampe ab</option><option>10 Stufen</option>
       </select>
+      <select id="playback" aria-label="Wiederholung" style="margin-top:8px">
+        <option value="0">Einmalig</option><option value="1" selected>Periodisch</option>
+      </select>
       <svg viewBox="0 0 320 92" width="100%" aria-label="Spannungsverlauf">
         <path d="M4 82 C82 82 82 10 160 10 S238 82 316 82" fill="none" stroke="var(--v)" stroke-width="3"/>
       </svg>
@@ -657,12 +660,15 @@
       send(session, fields[k][2], n);
     };
     const program = $("#program"), a = $("#a"), b = $("#b"), frequency = $("#freq");
-    const shape = $("#shape");
+    const shape = $("#shape"), playback = $("#playback");
+    let explicitPlayback = false;
+    playback.onchange = () => { explicitPlayback = true; checkProgram(); };
     const traces = [
       "M4 82 C82 82 82 10 160 10 S238 82 316 82", "M4 82 L160 10 L316 82", "M4 82 H160 V10 H316",
       "M4 82 L316 10", "M4 10 L316 82", "M4 82" + " h31.2 v-7.2".repeat(10)
     ];
     shape.onchange = () => {
+      if (!explicitPlayback) playback.value = shape.selectedIndex < 3 ? "1" : "0";
       $("#osc path").setAttribute("d", traces[shape.selectedIndex]);
       checkProgram();
     };
@@ -726,7 +732,7 @@
       } else {
         const safe = s.fault === "OK" && (!s.ovp || n <= s.ovp) && (!s.ocp || s.ma <= s.ocp) && s.ma > 0;
         const range = valid && m < n && frequency.value && frequency.validity.valid;
-        const single = shape.selectedIndex >= 3;
+        const single = playback.value === "0";
         $("#timing").textContent = single && frequency.validity.valid && frequency.valueAsNumber > 0
           ? "Tempo in Hz · einmalig in " + (1 / frequency.valueAsNumber).toFixed(2) + " s"
           : "Frequenz in Hz";
@@ -760,7 +766,7 @@
       if (memoryMode) send(programSession, save ? 1 : 2, selected + 1, {mv:m, ma:n});
       else {
         lastWave = [m, n];
-        send(programSession, 3, m, {mv:n, ma:Math.round(frequency.valueAsNumber * 1000), shape:shape.selectedIndex});
+        send(programSession, 3, m, {mv:n, ma:Math.round(frequency.valueAsNumber * 1000), shape:shape.selectedIndex, repeat:Number(playback.value)});
       }
     }
     $("#saveSlot").onclick = () => applyProgram(true);
@@ -780,7 +786,7 @@
       try {
         const body = [session, reg, n];
         if (expected) body.push(expected.mv, expected.ma);
-        if (expected?.shape) body.push(expected.shape);
+        if (reg === 3) body.push(expected.shape, expected.repeat);
         const r = await fetch("/api/control", {
           method: "POST",
           headers,

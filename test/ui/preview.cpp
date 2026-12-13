@@ -156,7 +156,11 @@ int main() {
   click("Rampe auf");
   now += 100;
   capture(".pio/ramp.ppm");
+  click("Periodisch");
+  if (!findKey(lv_screen_active(), de::repeat)) return 35;
   click("Sinus");
+  click("Einmalig");
+  if (!findKey(lv_screen_active(), de::once)) return 36;
   click("+");
   capture(".pio/sine.ppm");
   click(LV_SYMBOL_CLOSE);

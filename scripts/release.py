@@ -1,5 +1,5 @@
 """Package the verified Tab5 build and the changelog section for one tag."""
-import hashlib
+from firmware_parts import split, write_binaries
 from pathlib import Path
 import re
 import sys
@@ -20,6 +20,9 @@ if app[48:80].split(b"\0")[0] != version.encode() or factory[0x10000:] != app:
 dest = root / ".pio/release"
 dest.mkdir(exist_ok=True)
 name = f"DPS-150-Tab5-{version}.factory.bin"
-(dest / name).write_bytes(factory)
-(dest / "SHA256SUMS").write_text(f"{hashlib.sha256(factory).hexdigest()}  {name}\n")
+parts = split(factory, version)
+for file in ("bootloader.bin", "partitions.bin", "firmware.bin"):
+    if parts[file] != (build / file).read_bytes():
+        sys.exit(f"Combined image differs from {file}")
+(dest / "SHA256SUMS").write_text(write_binaries(dest, {name: factory, **parts}))
 (dest / "notes.md").write_text(section[1].strip() + "\n")

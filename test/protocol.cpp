@@ -314,6 +314,18 @@ void shapes() {
   p.shape = Shape::Triangle;
   assert(p.voltage(500) == 2000 && p.voltage(1000) == 3000 && p.voltage(1500) == 2000);
   assert(!p.done(2000));
+  assert(parseRequest("9,3,2000,4000,100,0,0",r) && r.playback == Playback::Once);
+  assert(parseRequest("9,3,2000,4000,100,3,1",r) && r.playback == Playback::Repeat);
+  assert(!parseRequest("9,3,2000,4000,100,0,2",r));
+  for (int i=0; i<int(Shape::Count); ++i) {
+    p.shape=Shape(i);
+    p.playback=Playback::Once;
+    assert(!p.done(1999) && p.done(2000));
+    assert(p.voltage(2000) == (p.shape == Shape::Rise || p.shape == Shape::Steps ? 3000 : 1000));
+    p.playback=Playback::Repeat;
+    assert(!p.done(2000) && p.voltage(0)==p.voltage(2000));
+    assert(p.voltage(2120)==p.voltage(120));
+  }
 }
 int main() {
   std::ifstream in("test/capture.bin", std::ios::binary);

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0
+
+- Choose **Once** or **Repeat** for every voltage program on the tablet and in the browser. Periodic ramps return to their starting voltage at the cycle boundary.
+- Restore the original palette with warm yellow for voltage, turquoise for current and purple for power.
+- Publish the combined factory image, all four individual flash binaries and SHA-256 checksums.
+
+Use the factory image at **0x0** for a fresh installation. This replaces the application and stored settings. For an update of this firmware that retains settings, use the four files at the offsets in the README.
+
 ## 1.1.0
 
 - Match the DPS-150 channel colors on the tablet and in the browser. Voltage is yellow, current is cyan and power is purple.

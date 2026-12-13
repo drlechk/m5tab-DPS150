@@ -35,12 +35,12 @@ esp_err_t status(httpd_req_t* r) {
                "\"mv\":%d,\"ma\":%d,\"ovp\":%d,\"ocp\":%d,\"maxV\":%d,\"maxI\":%d,"
                "\"output\":%d,\"mode\":\"%s\",\"fault\":\"%s\",\"canEnable\":%d,\"canDisable\":%d,"
                "\"hz\":%.1f,\"input\":%.3f,\"temp\":%.1f,\"ah\":%.6f,\"wh\":%.6f,"
-               "\"v\":%.4f,\"i\":%.5f,\"w\":%.4f,\"running\":%d,\"sine\":[%d,%d,%d],\"shape\":%u,\"pc\":%d,\"presets\":[",
+               "\"v\":%.4f,\"i\":%.5f,\"w\":%.4f,\"running\":%d,\"sine\":[%d,%d,%d],\"shape\":%u,\"repeat\":%d,\"pc\":%d,\"presets\":[",
                network.snapshot().requireCode(), s.usbLabel(), s.connection(), s.usb.vid, s.usb.pid, s.usb.error, (unsigned long)s.session,
                (unsigned long)s.seq, s.online, s.busy, s.message, s.mv, s.ma, s.ovp, s.ocp, s.limit(Voltage),
                s.limit(Current), s.output, s.mode ? "CV" : "CC", s.fault(), s.allows({Output, 1}),
                s.allows({Output, 0}), s.hz, s.input, s.temp, s.ah, s.wh, s.live.v, s.live.i, s.live.w,
-               s.running, s.program.low, s.program.high, s.program.mhz, unsigned(s.program.shape), s.pcControl());
+               s.running, s.program.low, s.program.high, s.program.mhz, unsigned(s.program.shape), !s.program.single(), s.pcControl());
   if (n < 0 || n > int(sizeof(buf)) - 180) return ESP_FAIL;
   for (int j = 0; j < 6; ++j)
     n += snprintf(buf + n, sizeof(buf) - n, "%s[%d,%d]", j ? "," : "", s.presets[j].mv, s.presets[j].ma);
@@ -85,7 +85,7 @@ esp_err_t control(httpd_req_t* r) {
   if (cmd.reg == SaveSlot || cmd.reg == LoadSlot)
     accepted = device.memory(request.session, cmd.value - 1, {request.mv, request.ma}, cmd.reg == SaveSlot);
   else if (cmd.reg == RunProgram)
-    accepted = device.startProgram(request.session, {cmd.value, request.mv, request.ma, request.shape});
+    accepted = device.startProgram(request.session, {cmd.value, request.mv, request.ma, request.shape, request.playback});
   else if (cmd.reg == StopProgram)
     accepted = device.stopProgram(request.session);
   else

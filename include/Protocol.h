@@ -98,10 +98,13 @@ struct Preset {
   bool operator==(Preset other) const { return mv == other.mv && ma == other.ma; }
 };
 enum class Shape : uint8_t { Sine, Triangle, Square, Rise, Fall, Steps, Count };
+enum class Playback : uint8_t { Default, Once, Repeat };
 struct Program {
   int low = 0, high = 0, mhz = 0; // mV and millihertz
   Shape shape = Shape::Sine;
-  bool single() const { return shape >= Shape::Rise; }
+  Playback playback = Playback::Default;
+  bool sweep() const { return shape >= Shape::Rise; }
+  bool single() const { return playback == Playback::Default ? sweep() : playback == Playback::Once; }
   bool done(uint32_t elapsed) const { return single() && uint64_t(elapsed) * mhz >= 1000000; }
   float fraction(float t) const {
     switch (shape) {
@@ -110,12 +113,14 @@ struct Program {
       case Shape::Square: return t < .5f ? 0.f : 1.f;
       case Shape::Rise: return t;
       case Shape::Fall: return 1.f - t;
-      case Shape::Steps: return std::floor(t * 10.f) / 10.f;
+      case Shape::Steps:
+        // A repeating staircase must include its high plateau before wrap.
+        return std::min(1.f, std::floor(t * (single() ? 10.f : 11.f)) / 10.f);
       default: return 0.f;
     }
   }
   int voltage(uint32_t elapsed) const {
-    const float t = done(elapsed) ? 1.f : (uint64_t(elapsed) * mhz % 1000000) / 1000000.f;
+    const float t = done(elapsed) ? (sweep() ? 1.f : 0.f) : (uint64_t(elapsed) * mhz % 1000000) / 1000000.f;
     return low + 10 * int(std::lround((high - low) * fraction(t) / 10.f));
   }
 };

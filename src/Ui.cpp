@@ -18,7 +18,7 @@ constexpr unsigned bg = 0x080f17, panel = 0x101c28, line = 0x263c50, button = 0x
 constexpr unsigned white = 0xedf3ff, muted = 0x99aec5, mint = 0x51dccc, purple = 0xb69aff, gold = 0xffbf69,
                    red = 0xff8185;
 // DPS-150 channel colors are independent of buttons and warning states.
-constexpr unsigned colors[] = {0xffdc40, 0x36e4ff, 0xdc79ff};
+constexpr unsigned colors[] = {gold, mint, purple};
 constexpr int spans[] = {5, 15, 30, 60};
 constexpr uint8_t regs[] = {Voltage, Current, Ovp, Ocp};
 const char* fieldName(int index) {
@@ -225,17 +225,17 @@ void updateTool() {
 }
 void updateFrequency() {
   char b[80];
-  if (wave.single()) snprintf(b, sizeof(b), UI(duration), 1000. / wave.mhz,
+  if (wave.sweep()) snprintf(b, sizeof(b), UI(duration), 1000. / wave.mhz,
                               (wave.high - wave.low) * wave.mhz / 1e6 * (wave.shape == Shape::Fall ? -1 : 1));
   else snprintf(b, sizeof(b), UI(period), wave.mhz / 1000., 1000. / wave.mhz);
   text(freqLabel, b);
-  lv_slider_set_value(frequency, wave.single() ? 51 - wave.mhz / 10 : wave.mhz / 10, LV_ANIM_OFF);
+  lv_slider_set_value(frequency, wave.sweep() ? 51 - wave.mhz / 10 : wave.mhz / 10, LV_ANIM_OFF);
 }
 void showTool(Tool page) {
   tool = page;
   draftField = -1;
   bool memory = page == Tool::Memory;
-  auto p = modal(155, 970, memory ? UI(memoryTitle) : UI(programTitle));
+  auto p = modal(memory ? 155 : 122, memory ? 970 : 1060, memory ? UI(memoryTitle) : UI(programTitle));
   char b[96];
   if (memory) {
     for (int j = 0; j < 6; ++j) {
@@ -278,7 +278,7 @@ void showTool(Tool page) {
     lv_obj_set_style_pad_all(frequency, 14, LV_PART_KNOB);
     lv_obj_add_event_cb(frequency, [](lv_event_t*) {
       auto tick = lv_slider_get_value(frequency);
-      wave.mhz = 10 * (wave.single() ? 51 - tick : tick);
+      wave.mhz = 10 * (wave.sweep() ? 51 - tick : tick);
       updateFrequency();
     }, LV_EVENT_VALUE_CHANGED, nullptr);
     updateFrequency();
@@ -299,9 +299,11 @@ void showTool(Tool page) {
     recall = key(p, 300, 764, 260, 84, UI(recall), 110, mint, bg, &dps_font_16);
     label(p, 28, 890, UI(discard), muted);
   } else {
-    primary = key(p, 26, 764, 534, 84, UI(start), 113, mint, bg, &lv_font_montserrat_24);
-    label(p, 28, 875, wave.single() ? UI(once) :
-          UI(repeat), muted);
+    const bool once = wave.single();
+    key(p, 26, 724, 260, 68, UI(oneCycle), 146, once ? mint : button, once ? bg : white);
+    key(p, 300, 724, 260, 68, UI(periodic), 147, once ? button : mint, once ? white : bg);
+    primary = key(p, 26, 825, 534, 84, UI(start), 113, mint, bg, &lv_font_montserrat_24);
+    label(p, 28, 944, once ? UI(once) : UI(repeat), muted);
   }
   updateTool();
 }
@@ -333,7 +335,7 @@ void toolAction(int id) {
     draftField = j;
     edit(tool == Tool::Memory ? j : 0, value);
   } else if (id == 111 || id == 112) {
-    wave.mhz = std::clamp(wave.mhz + ((id == 111) != wave.single() ? -10 : 10), 10, 500);
+    wave.mhz = std::clamp(wave.mhz + ((id == 111) != wave.sweep() ? -10 : 10), 10, 500);
     updateFrequency();
   } else {
     bool ok = id == 113 ? device.startProgram(current.session, wave)
@@ -455,7 +457,11 @@ void typeKey(int id) {
 void graph(size_t n, uint32_t end = 0);
 void action(lv_event_t* e) {
   int id = int(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)));
-  if (id >= 140 && id < 140 + int(Shape::Count)) {
+  if (id == 146 || id == 147) {
+    wave.playback = id == 146 ? Playback::Once : Playback::Repeat;
+    closeModal();
+    showTool(Tool::Program);
+  } else if (id >= 140 && id < 140 + int(Shape::Count)) {
     wave.shape = Shape(id - 140);
     closeModal();
     showTool(Tool::Program);
