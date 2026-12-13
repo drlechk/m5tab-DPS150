@@ -1,0 +1,1019 @@
+<!doctype html>
+<html lang="de">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#080f17" />
+  <title>DPS 150 · Labornetzteil</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080f17;
+      --panel: #101c28;
+      --line: #263c50;
+      --key: #1e3348;
+      --fg: #edf3ff;
+      --muted: #99aec5;
+      --v: #51dccc;
+      --i: #b69aff;
+      --w: #ffbf69;
+      --red: #ff8185;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font:
+        16px/1.35 system-ui,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main {
+      width: min(1200px, 96%);
+      margin: 0 auto;
+      padding: 24px 8px;
+    }
+    header,
+    .row,
+    .toolbar,
+    .metric > div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 29px;
+      font-weight: 600;
+      letter-spacing: -0.7px;
+      color: var(--v);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    h2 {
+      font-size: 20px;
+      font-weight: 550;
+    }
+    small,
+    #link,
+    footer,
+    dt,
+    #rate,
+    .help {
+      color: var(--muted);
+      font-size: 14px;
+    }
+    #link {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    #link:before {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--dot, var(--muted));
+    }
+    .metrics,
+    .layout,
+    dl,
+    .pair {
+      display: grid;
+      gap: 16px;
+    }
+    .metrics {
+      grid-template-columns: repeat(3, 1fr);
+      margin: 20px 0 16px;
+    }
+    .card,
+    dialog {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      min-width: 0;
+    }
+    .metric {
+      color: var(--c);
+      font-weight: 550;
+    }
+    .metric strong {
+      display: block;
+      color: var(--fg);
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      font-size: clamp(24px, 5vw, 60px);
+      margin: 5px 0 14px;
+    }
+    .track {
+      height: 6px;
+      border-radius: 9px;
+      background: var(--key);
+      overflow: hidden;
+    }
+    .track i {
+      width: 0;
+      height: 100%;
+      background: var(--c);
+      border-radius: 9px;
+    }
+    .layout {
+      grid-template-columns: minmax(0, 1fr) 340px;
+    }
+    .toolbar {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button,
+    input {
+      font: inherit;
+      border: 0;
+      border-radius: 10px;
+      padding: 12px;
+      background: var(--key);
+      color: var(--fg);
+      min-height: 44px;
+    }
+    button {
+      cursor: pointer;
+      touch-action: manipulation;
+      font-weight: 550;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    button:hover:enabled {
+      filter: brightness(1.18);
+    }
+    button:active:enabled {
+      transform: translateY(1px);
+    }
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--v);
+      outline-offset: 3px;
+    }
+    #tools {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    #tools button {
+      padding: 9px 12px;
+      font-size: 14px;
+      min-height: 40px;
+    }
+    .active,
+    .primary {
+      background: var(--v);
+      color: var(--bg);
+    }
+    .danger {
+      background: #582b38;
+      color: #ffabb2;
+    }
+    .plot {
+      position: relative;
+      margin: 22px 0 0;
+      height: 366px;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #empty {
+      position: absolute;
+      inset: 43% 0 auto;
+      text-align: center;
+      color: var(--muted);
+    }
+    .pair {
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0;
+    }
+    #out {
+      color: var(--v);
+    }
+    #switches button {
+      min-height: 54px;
+    }
+    #fields {
+      display: grid;
+      gap: 10px;
+      margin-top: 18px;
+    }
+    #fields button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      background: #1a2e42;
+      gap: 8px;
+    }
+    #fields b {
+      font-size: 20px;
+      font-weight: 550;
+      color: var(--c);
+      white-space: nowrap;
+    }
+    #fields span {
+      font-size: 14px;
+    }
+    #fields span small {
+      display: block;
+      font-size: 12px;
+      margin-top: 2px;
+    }
+    #message {
+      font-size: 14px;
+      color: var(--w);
+      min-height: 20px;
+      margin-top: 14px;
+    }
+    dl {
+      grid-template-columns: repeat(4, 1fr);
+      margin: 16px 0 12px;
+    }
+    dl div {
+      padding: 0 12px;
+    }
+    dd {
+      margin: 4px 0 0;
+      font-size: 21px;
+    }
+    dialog {
+      color: var(--fg);
+      width: min(400px, 94%);
+      padding: 24px;
+    }
+    dialog::backdrop {
+      background: #030910c9;
+    }
+    input {
+      width: 100%;
+      font-size: 32px;
+      margin: 16px 0 8px;
+    }
+    #slider {
+      padding: 0;
+      margin: 0;
+      cursor: pointer;
+      background: transparent;
+    }
+    dialog p {
+      margin: 12px 0;
+    }
+    #error {
+      color: var(--red);
+    }
+    #programs, #slots, #program .pair { margin-top: 16px; gap: 10px; }
+    #slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    #slots button { padding: 8px 2px; font-size: 13px; white-space: pre-line; }
+    #slots [aria-pressed=true] { background: var(--v); color: var(--bg); }
+    #shape { width: 100%; padding: 10px; background: var(--button, #1e3348); color: inherit; border: 0; border-radius: 10px; font: inherit; }
+    #program input { font-size: 21px; margin: 5px 0; padding: 9px; min-width: 0; }
+    #program input[type=range] { accent-color: var(--v); padding: 0; }
+    #program label { font-size: 14px; color: var(--muted); min-width: 0; }
+    #program button { padding: 10px 6px; }
+    #program small { display: block; margin-top: 8px; }
+    #programHint { color: var(--w); font-size: 14px; }
+    #program [hidden] { display: none; }
+    #access { margin-top: 16px; }
+    #access input { font-size: 19px; margin: 6px 0 0; letter-spacing: .15em; }
+    footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+    }
+    @media (max-width: 930px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      aside {
+        grid-row: 1;
+      }
+      #fields {
+        grid-template-columns: 1fr 1fr;
+      }
+      #switches {
+        margin: 0;
+        min-width: 46%;
+      }
+      .control {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+      }
+      .control .row {
+        flex: 1;
+      }
+      .card {
+        padding: 14px;
+      }
+      .metrics,
+      .layout,
+      dl {
+        gap: 10px;
+      }
+    }
+    @media (max-width: 600px) {
+      main {
+        width: 100%;
+        padding: 14px 10px;
+      }
+      h1 {
+        font-size: 22px;
+      }
+      #link {
+        font-size: 12px;
+        gap: 5px;
+      }
+      .metrics {
+        gap: 6px;
+        margin: 14px 0 10px;
+      }
+      .metric {
+        font-size: 12px;
+        padding: 10px 8px;
+      }
+      .metric > div {
+        gap: 1px;
+      }
+      .metric strong {
+        font-size: clamp(19px, 6.1vw, 32px);
+      }
+      .card {
+        border-radius: 12px;
+      }
+      .control .row {
+        display: block;
+      }
+      .control h2 {
+        font-size: 16px;
+      }
+      #switches {
+        min-width: 52%;
+      }
+      #fields button {
+        display: block;
+        padding: 9px 10px;
+      }
+      #fields b {
+        display: block;
+        font-size: 18px;
+      }
+      #fields span {
+        font-size: 13px;
+      }
+      #fields span small {
+        display: none;
+      }
+      dl {
+        grid-template-columns: 1fr 1fr;
+      }
+      dl div {
+        padding: 0;
+      }
+      dd {
+        font-size: 17px;
+      }
+      .plot {
+        height: 305px;
+      }
+      #tools button {
+        padding: 8px 10px;
+      }
+      #message {
+        min-height: 0;
+        margin-top: 10px;
+      }
+      footer {
+        font-size: 12px;
+      }
+      #out {
+        font-size: 15px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1>
+        <svg width="22" height="32" viewBox="0 0 22 32" fill="currentColor" aria-hidden="true">
+          <path d="M5 1h11l-4 10h10L6 32l3-14H0z" /></svg
+        >DPS 150
+      </h1>
+      <div id="link">Verbinde …</div>
+    </header>
+    <section class="metrics" aria-label="Messwerte"></section>
+    <div class="layout">
+      <section class="card">
+        <div class="toolbar">
+          <div class="row">
+            <h2>Verlauf</h2>
+            <span id="rate"></span>
+          </div>
+          <div id="tools">
+            <button>5 s</button><button class="active">15 s</button><button>30 s</button><button>60 s</button
+            ><button id="hold">Pause</button>
+          </div>
+        </div>
+        <div class="plot">
+          <canvas aria-label="Spannung, Strom und Leistung über der Zeit"></canvas>
+          <div id="empty">Warte auf Messdaten</div>
+        </div>
+      </section>
+      <aside class="card">
+        <div id="access" hidden>
+          <label for="webCode">Web-Code vom Tab5</label>
+          <input id="webCode" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+          <p class="help">Für Steuerbefehle den Code aus dem WLAN-Menü eingeben.</p>
+        </div>
+        <div class="control">
+          <div class="row">
+            <h2>Ausgang</h2>
+            <b id="out">–</b>
+          </div>
+          <div class="pair" id="switches">
+            <button id="on" class="primary" disabled>Ein</button
+            ><button id="off" class="danger" disabled>Aus</button>
+          </div>
+        </div>
+        <div id="fields"></div>
+        <div class="pair" id="programs">
+          <button id="memory" disabled>Speicher</button>
+          <button id="sine" disabled>Prog.</button>
+        </div>
+        <p role="status" id="message"></p>
+      </aside>
+    </div>
+    <dl class="card">
+      <div>
+        <dt>Eingang</dt>
+        <dd>–</dd>
+      </div>
+      <div>
+        <dt>Temperatur</dt>
+        <dd>–</dd>
+      </div>
+      <div>
+        <dt>Ladung</dt>
+        <dd>–</dd>
+      </div>
+      <div>
+        <dt>Energie</dt>
+        <dd>–</dd>
+      </div>
+    </dl>
+    <footer><span id="info">DPS 150 · USB-A</span><button id="csv" disabled>CSV speichern</button></footer>
+  </main>
+  <dialog>
+    <form>
+      <h2 id="title"></h2>
+      <input type="text" inputmode="decimal" autocomplete="off" aria-label="Neuer Wert" />
+      <input id="slider" type="range" min="0" aria-labelledby="title" hidden />
+      <p class="help" id="hint"></p>
+      <p id="error" role="alert"></p>
+      <button type="button" class="danger" id="modalOff" hidden>Ausgang ausschalten</button>
+      <div class="pair">
+        <button type="button" id="cancel">Abbrechen</button><button class="primary" id="apply">Setzen</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="program" aria-labelledby="programTitle">
+    <div class="row"><h2 id="programTitle"></h2><button id="closeProgram" aria-label="Schließen">✕</button></div>
+    <section id="bank"><div id="slots"></div><p><button id="copySet">Aktuelle Sollwerte</button></p></section>
+    <section id="osc">
+      <select id="shape" aria-label="Signalform">
+        <option>Sinus</option><option>Dreieck</option><option>Rechteck</option>
+        <option>Rampe auf</option><option>Rampe ab</option><option>10 Stufen</option>
+      </select>
+      <svg viewBox="0 0 320 92" width="100%" aria-label="Spannungsverlauf">
+        <path d="M4 82 C82 82 82 10 160 10 S238 82 316 82" fill="none" stroke="var(--v)" stroke-width="3"/>
+      </svg>
+      <label><span id="timing">Frequenz in Hz</span>
+        <input id="freq" type="number" step="0.01" min="0.01" max="0.50" value="0.10">
+      </label>
+      <input id="freqSlider" aria-label="Frequenz" type="range" min="1" max="50" value="10">
+    </section>
+    <div class="pair">
+      <label><span id="labelA"></span><input id="a" type="number" step="0.01" min="0"></label>
+      <label><span id="labelB"></span><input id="b" type="number" min="0"></label>
+    </div>
+    <small id="programLimits"></small>
+    <p id="programHint" role="status"></p>
+    <div class="pair">
+      <button id="saveSlot">Speichern</button>
+      <button id="run" class="primary">Übernehmen</button>
+    </div>
+    <p><button class="danger" id="programOff">Ausgang ausschalten</button></p>
+  </dialog>
+  <script>
+    "use strict";
+    const $ = (s) => document.querySelector(s),
+      dialog = $("dialog"),
+      input = $('input[type="text"]'),
+      slider = $("#slider");
+    const channels = [
+      ["Spannung", "V", "v", 2],
+      ["Strom", "A", "i", 3],
+      ["Leistung", "W", "w", 2],
+    ];
+    const fields = [
+      ["Sollspannung", "mv", 193],
+      ["Stromlimit", "ma", 194],
+      ["Überspannung · OVP", "ovp", 209],
+      ["Überstrom · OCP", "ocp", 210],
+    ];
+    const colors = channels.map((c) =>
+      getComputedStyle(document.documentElement).getPropertyValue("--" + c[2]),
+    );
+    let state = {},
+      samples = [],
+      frozen = null,
+      seconds = 15,
+      edit,
+      lastError = "",
+      errorUntil = 0,
+      inFlight = false;
+    const metrics = channels.map(([name, unit], k) => {
+      const o = document.createElement("div");
+      o.className = "metric card";
+      o.style.setProperty("--c", colors[k]);
+      o.innerHTML =
+        "<div>" + name + "<span>" + unit + '</span></div><strong>–</strong><div class="track"><i></i></div>';
+      $(".metrics").append(o);
+      return o;
+    });
+    const controls = fields.map(([name], k) => {
+      const o = document.createElement("button");
+      o.disabled = true;
+      o.style.setProperty("--c", colors[k % 2]);
+      o.innerHTML = "<span>" + name + "<small></small></span><b>–</b>";
+      o.onclick = () => openEditor(k);
+      $("#fields").append(o);
+      return o;
+    });
+    const max = (k, s) => [s.maxV, s.maxI, 30000, 5100][k];
+    const fmt = (k, n) => (n / 1000).toFixed(channels[k % 2][3]);
+    function syncSlider() {
+      if (slider.hidden) return;
+      const { k } = edit;
+      slider.max = fmt(k, max(k, state));
+      slider.disabled = !state.online || !max(k, state);
+      const value = Number(input.value.trim().replace(",", "."));
+      if (Number.isFinite(value)) slider.value = String(value);
+    }
+    input.oninput = () => {
+      $("#error").textContent = "";
+      syncSlider();
+    };
+    slider.oninput = () => {
+      input.value = slider.valueAsNumber.toFixed(channels[edit.k][3]);
+      $("#error").textContent = "";
+    };
+    function updateHint(k) {
+      $("#hint").textContent =
+        "Max. " + fmt(k, max(k, state)) + " " + channels[k % 2][1] +
+        " · Schritt " + (k % 2 ? "0,001 A" : "0,01 V") +
+        (state.output ? " · Bei aktivem Ausgang wirkt „Setzen“ sofort." : "");
+    }
+    function openEditor(k) {
+      if (!state.online || state.busy) return;
+      edit = { ...state, k };
+      input.hidden = k === 4;
+      slider.hidden = k >= 2;
+      $("#error").textContent = "";
+      $("#apply").textContent = k === 4 ? "Einschalten" : "Setzen";
+      if (k === 4) {
+        $("#title").textContent = "Ausgang einschalten?";
+        $("#hint").textContent = fmt(0, state.mv) + " V  /  " + fmt(1, state.ma) + " A";
+      } else {
+        let unit = channels[k % 2][1];
+        $("#title").textContent = fields[k][0] + " in " + unit;
+        input.value = fmt(k, state[fields[k][1]]);
+        if (!slider.hidden) {
+          slider.step = k === 0 ? "0.01" : "0.001";
+          slider.style.accentColor = colors[k];
+          syncSlider();
+        }
+        updateHint(k);
+      }
+      dialog.showModal();
+      if (!input.hidden) input.select();
+    }
+    $("#cancel").onclick = () => dialog.close();
+    $("#on").onclick = () => openEditor(4);
+    $("#modalOff").onclick = () => {
+      dialog.close();
+      send(state.session, 219, 0);
+    };
+    $("#off").onclick = () => send(state.session, 219, 0);
+    $("form").onsubmit = (e) => {
+      e.preventDefault();
+      const { k, session } = edit;
+      if (
+        !state.online ||
+        session !== state.session ||
+        state.busy ||
+        (k === 4 && (state.mv !== edit.mv || state.ma !== edit.ma || !state.canEnable))
+      ) {
+        $("#error").textContent = "Status geändert. Bitte neu öffnen.";
+        return;
+      }
+      if (k === 4) {
+        dialog.close();
+        send(session, 219, 1, edit);
+        return;
+      }
+      const val = input.value.trim().replace(",", ".");
+      const n = Math.round(Number(val) * 1000);
+      if (
+        !/^\d{1,2}(\.\d{1,3})?$/.test(val) ||
+        n > max(k, state) ||
+        (!(k % 2) && n % 10) ||
+        (k >= 2 && n === 0)
+      ) {
+        $("#error").textContent = "Bitte Bereich und Schrittweite prüfen.";
+        return;
+      }
+      dialog.close();
+      send(session, fields[k][2], n);
+    };
+    const program = $("#program"), a = $("#a"), b = $("#b"), frequency = $("#freq");
+    const shape = $("#shape");
+    const traces = [
+      "M4 82 C82 82 82 10 160 10 S238 82 316 82", "M4 82 L160 10 L316 82", "M4 82 H160 V10 H316",
+      "M4 82 L316 10", "M4 10 L316 82", "M4 82" + " h31.2 v-7.2".repeat(10)
+    ];
+    shape.onchange = () => {
+      $("#osc path").setAttribute("d", traces[shape.selectedIndex]);
+      checkProgram();
+    };
+    let memoryMode, selected = 0, programSession, lastWave = [0, 1000];
+    function selectSlot(j) {
+      selected = j;
+      const [mv, ma] = state.presets[j];
+      a.value = fmt(0, mv < 0 ? state.mv : mv);
+      b.value = fmt(1, ma < 0 ? state.ma : ma);
+      checkProgram();
+    }
+    const slots = Array.from({length: 6}, (_, j) => {
+      const btn = document.createElement("button");
+      btn.onclick = () => selectSlot(j);
+      $("#slots").append(btn);
+      return btn;
+    });
+    function openProgram(memory) {
+      memoryMode = memory;
+      programSession = state.session;
+      $("#programTitle").textContent = memory ? "DPS-Speicher" : "Spannungsprogramm";
+      $("#osc").hidden = memory;
+      $("#bank").hidden = $("#saveSlot").hidden = !memory;
+      $("#labelA").textContent = memory ? "Spannung in V" : "Minimum in V";
+      $("#labelB").textContent = memory ? "Stromlimit in A" : "Maximum in V";
+      b.step = memory ? "0.001" : "0.01";
+      if (memory) selectSlot(selected);
+      else {
+        a.value = fmt(0, lastWave[0]);
+        b.value = fmt(0, lastWave[1]);
+        checkProgram();
+      }
+      program.showModal();
+    }
+    function checkProgram() {
+      const s = state, memory = memoryMode;
+      const m = Math.round(a.valueAsNumber * 1000), n = Math.round(b.valueAsNumber * 1000);
+      a.max = fmt(0, s.maxV);
+      b.max = memory ? fmt(1, s.maxI) : a.max;
+      const valid = a.value && b.value && a.validity.valid && b.validity.valid;
+      const ready = valid && s.online && !s.busy && !inFlight && programSession === s.session;
+      $("#programOff").hidden = !s.output || !s.canDisable;
+      $("#programLimits").textContent = "Max. " + a.max + " V · " + fmt(1,s.maxI) + " A";
+      let hint;
+      if (memory) {
+        slots.forEach((btn, j) => {
+          const [v, i] = s.presets[j];
+          const title = "M" + (j + 1) + "\n" + (v < 0 ? "–" : fmt(0,v) + " V\n" + fmt(1,i) + " A");
+          if (btn.textContent !== title) btn.textContent = title;
+          btn.setAttribute("aria-pressed", j === selected);
+        });
+        const same = s.presets[selected][0] === m && s.presets[selected][1] === n;
+        const safe = (!s.ovp || m <= s.ovp) && (!s.ocp || n <= s.ocp);
+        $("#saveSlot").textContent = "M" + (selected+1) + " speichern";
+        $("#saveSlot").disabled = !ready || !!s.output || same;
+        $("#run").textContent = "Übernehmen";
+        $("#run").disabled = !ready || !!s.output || !same || !safe;
+        hint = s.output ? "Zuerst den Ausgang ausschalten." : !valid ? "Werte und Schrittweiten prüfen." :
+          !same ? "Speichern überschreibt diesen Platz im DPS." : !safe ? "Schutzschwellen prüfen." :
+          "Übernehmen setzt beide Sollwerte. Der Ausgang bleibt aus.";
+      } else {
+        const safe = s.fault === "OK" && (!s.ovp || n <= s.ovp) && (!s.ocp || s.ma <= s.ocp) && s.ma > 0;
+        const range = valid && m < n && frequency.value && frequency.validity.valid;
+        const single = shape.selectedIndex >= 3;
+        $("#timing").textContent = single && frequency.validity.valid && frequency.valueAsNumber > 0
+          ? "Tempo in Hz · einmalig in " + (1 / frequency.valueAsNumber).toFixed(2) + " s"
+          : "Frequenz in Hz";
+        $("#run").textContent = "Programm starten";
+        $("#run").disabled = !ready || !s.output || !safe || !range;
+        hint = !range ? "Spannungsbereich und Frequenz (0,01 bis 0,50 Hz) prüfen." :
+          !s.output ? "Ausgang vor dem Start manuell einschalten." :
+          !safe ? "Stromlimit und Schutz prüfen." :
+          (shape.selectedIndex === 4 ? "Start am Maximum. " : "Start am Minimum. ") +
+          (single ? "Endwert bleibt stehen. " : "Stopp hält den letzten Wert. ") + "AUS schaltet den Ausgang aus.";
+      }
+      $("#programHint").textContent = hint;
+    }
+    $("#memory").onclick = () => openProgram(true);
+    $("#sine").onclick = () => state.running ? send(state.session, 4, 0) : openProgram(false);
+    $("#closeProgram").onclick = () => program.close();
+    $("#programOff").onclick = () => { program.close(); send(state.session, 219, 0); };
+    $("#copySet").onclick = () => {
+      a.value = fmt(0,state.mv);
+      b.value = fmt(1,state.ma);
+      checkProgram();
+    };
+    $("#freqSlider").oninput = e => { frequency.value = (e.target.value / 100).toFixed(2); };
+    frequency.oninput = () => { $("#freqSlider").value = frequency.valueAsNumber * 100; };
+    program.oninput = checkProgram;
+    function applyProgram(save) {
+      checkProgram();
+      if ($(save ? "#saveSlot" : "#run").disabled) return;
+      const m = Math.round(a.valueAsNumber * 1000), n = Math.round(b.valueAsNumber * 1000);
+      program.close();
+      if (memoryMode) send(programSession, save ? 1 : 2, selected + 1, {mv:m, ma:n});
+      else {
+        lastWave = [m, n];
+        send(programSession, 3, m, {mv:n, ma:Math.round(frequency.valueAsNumber * 1000), shape:shape.selectedIndex});
+      }
+    }
+    $("#saveSlot").onclick = () => applyProgram(true);
+    $("#run").onclick = () => applyProgram(false);
+    async function send(session, reg, n, expected) {
+      const headers = { "X-DPS-Control": "1" };
+      if (state.codeRequired) {
+        const code = $("#webCode");
+        if (!/^[0-9]{8}$/.test(code.value)) {
+          code.focus();
+          return;
+        }
+        headers["X-DPS-Code"] = code.value;
+      }
+      inFlight = true;
+      render();
+      try {
+        const body = [session, reg, n];
+        if (expected) body.push(expected.mv, expected.ma);
+        if (expected?.shape) body.push(expected.shape);
+        const r = await fetch("/api/control", {
+          method: "POST",
+          headers,
+          body: body.join(","),
+          signal: AbortSignal.timeout(1800),
+        });
+        if (r.status === 403 && state.codeRequired) {
+          $("#webCode").value = "";
+          $("#webCode").focus();
+          lastError = "Web-Code am Tab5 prüfen.";
+          errorUntil = Date.now() + 4000;
+          return;
+        }
+        if (!r.ok) throw Error();
+        errorUntil = 0;
+      } catch {
+        lastError = "Befehl nicht bestätigt. Gerätestatus prüfen.";
+        errorUntil = Date.now() + 3500;
+      } finally {
+        inFlight = false;
+      }
+    }
+    function render() {
+      const s = state,
+        ready = s.online && !s.busy && !inFlight;
+      $("#access").hidden = !s.codeRequired;
+      if (s.online && !s.codeRequired) $("#webCode").value = "";
+      $("#link").textContent = s.online
+        ? (s.usb || "USB-A") + "  /  Auto " + (s.output ? s.mode : "–") + "  /  Schutz " + s.fault
+        : s.lost
+          ? "Tablet offline"
+          : s.usb || "USB startet";
+      $("#link").style.setProperty(
+        "--dot",
+        s.online ? (s.fault === "OK" ? colors[0] : colors[2]) : "#99aec5",
+      );
+      metrics.forEach((o, k) => {
+        const value = s[channels[k][2]];
+        o.querySelector("strong").textContent = s.online ? value.toFixed(channels[k][3]) : "–";
+        const limit = [s.maxV / 1000, s.maxI / 1000, 150][k];
+        o.querySelector("i").style.width =
+          (s.online && limit > 0 ? Math.min(100, Math.max(0, (value / limit) * 100)) : 0) + "%";
+      });
+      controls.forEach((o, k) => {
+        const unit = " " + channels[k % 2][1];
+        o.disabled = !ready;
+        o.querySelector("b").textContent = s.online ? fmt(k, s[fields[k][1]]) + unit : "–";
+        o.querySelector("small").textContent = s.online ? "Max. " + fmt(k, max(k, s)) + unit : "";
+      });
+      $("#on").disabled = !ready || !!s.output || !s.canEnable;
+      $("#off").disabled = !s.canDisable;
+      $("#memory").disabled = !ready || s.presets?.length !== 6;
+      $("#sine").disabled = !ready && !s.running;
+      $("#sine").textContent = s.running ? "Stopp" : "Prog.";
+      $("#sine").classList.toggle("danger", !!s.running);
+      if (program.open) {
+        if (!s.online || programSession !== s.session || s.running) program.close();
+        else checkProgram();
+      }
+      $("#modalOff").hidden = !s.canDisable || !s.output;
+      $("#out").textContent = s.online ? (s.output ? "EIN" : "AUS") : "–";
+      $("#rate").textContent = frozen ? "Pause" : s.online ? s.hz.toFixed(1) + " Hz" : "– Hz";
+      $("#message").textContent =
+        Date.now() < errorUntil
+          ? lastError
+          : s.message ||
+            (!s.online
+              ? (s.connection || "Ausgangszustand unbekannt") + (s.usbId && s.usbId !== "0000:0000" ? " · " + s.usbId : "")
+              : s.fault !== "OK"
+                ? "Schutz aktiv. Netzteil prüfen."
+                : !s.output && !s.canEnable
+                  ? "Sollwerte und Gerätegrenzen prüfen."
+                  : "");
+      document.querySelectorAll("dd").forEach((el, k) => {
+        el.textContent = s.online
+          ? [
+              s.input.toFixed(2) + " V",
+              s.temp.toFixed(1) + " °C",
+              s.ah.toFixed(4) + " Ah",
+              s.wh.toFixed(4) + " Wh",
+            ][k]
+          : "–";
+      });
+      $("#csv").disabled = !samples.length;
+      $("#info").textContent =
+        "DPS 150 · USB-A" + (s.online ? " · 115200 Baud · " + samples.length + " Messpunkte" : "");
+    }
+    // Keep the time axis moving between HTTP responses. The offset uses the
+    // tablet clock and is corrected gradually for variations in network delay.
+    let offset, receivedAt = 0, lastDraw = 0;
+    const scales = [0,0,0];
+    function animate(t) {
+      if (!frozen && state.online && t - receivedAt < 350 && t - lastDraw >= 28) {
+        draw();
+        lastDraw = t;
+      }
+      requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
+    function draw() {
+      const canvas = $("canvas"),
+        ctx = canvas.getContext("2d"),
+        dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth,
+        h = canvas.clientHeight;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const x0 = 57,
+        graph = w - x0 - 14,
+        dh = (h - 25) / 3;
+      const data = frozen || samples,
+        latest = data.at(-1)?.[0] || 0,
+        elapsed = frozen || offset === undefined ? 0 : (performance.now() + offset - latest) | 0,
+        end = (latest + Math.min(350, Math.max(0, elapsed))) >>> 0,
+        range = seconds * 1000;
+      const visible = data.filter((a) => (end - a[0]) >>> 0 <= range);
+      $("#empty").hidden = !!visible.length;
+      ctx.font = "12px system-ui";
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = "#263c50";
+      ctx.fillStyle = "#99aec5";
+      ctx.textAlign = "center";
+      for (let j = 0; j <= 4; j++) {
+        const x = x0 + (j * graph) / 4;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, 3 * dh);
+        ctx.stroke();
+        ctx.fillText(((j - 4) * seconds) / 4 + " s", x, h - 4);
+      }
+      ctx.textAlign = "left";
+      channels.forEach(([, unit], k) => {
+        const peak = visible.reduce((m, a) => Math.max(m, a[k + 1]), k === 1 ? 0.001 : 0.01);
+        if (peak > scales[k] * .96 || peak < scales[k] * .72) {
+          const step = 10 ** (Math.floor(Math.log10(peak)) - 1);
+          scales[k] = Math.ceil((peak * 1.1) / step) * step;
+        }
+        const top = scales[k];
+        const base = dh * (k + 1);
+        ctx.strokeStyle = "#263c50";
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 3; i++) {
+          const y = base - (i * dh) / 2;
+          ctx.beginPath();
+          ctx.moveTo(x0, y);
+          ctx.lineTo(x0 + graph, y);
+          ctx.stroke();
+        }
+        ctx.fillStyle = colors[k];
+        ctx.fillText((visible.length ? Number(top.toPrecision(3)) + " " : "") + unit, 0, base - dh + 14);
+        ctx.fillStyle = "#99aec5";
+        ctx.fillText("0", 38, base - 4);
+        ctx.strokeStyle = colors[k];
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        visible.forEach((a, j) => {
+          const x = x0 + graph * (1 - ((end - a[0]) >>> 0) / range),
+            y = base - 3 - ((dh - 6) * Math.max(0, a[k + 1])) / top;
+          if (!j || (a[0] - visible[j - 1][0]) >>> 0 > 1000) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      });
+    }
+    document.querySelectorAll("#tools button:not(#hold)").forEach(
+      (o) =>
+        (o.onclick = () => {
+          $("#tools .active").classList.remove("active");
+          o.classList.add("active");
+          seconds = parseInt(o.textContent);
+          scales.fill(0);
+          draw();
+        }),
+    );
+    $("#hold").onclick = () => {
+      frozen = frozen ? null : samples.slice();
+      $("#hold").textContent = frozen ? "Weiter" : "Pause";
+      render();
+      draw();
+    };
+    window.addEventListener("resize", draw);
+    $("#csv").onclick = () => {
+      const data = frozen || samples;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob(["ms,V,A,W\n" + data.map((row) => row.join(",")).join("\n")], { type: "text/csv" }),
+      );
+      a.download = "DPS-150.csv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    async function poll() {
+      try {
+        const r = await fetch("/api/state?since=" + (state.seq || 0), {
+          cache: "no-store",
+          signal: AbortSignal.timeout(1500),
+        });
+        if (!r.ok) throw Error();
+        const s = await r.json();
+        if (s.session !== state.session || s.seq < state.seq) {
+          samples = [];
+          offset = undefined;
+          scales.fill(0);
+          frozen = null;
+          $("#hold").textContent = "Pause";
+          dialog.close();
+        }
+        samples.push(...s.samples);
+        if (s.samples.length) {
+          receivedAt = performance.now();
+          const observed = samples.at(-1)[0] - receivedAt;
+          if (offset === undefined || Math.abs(observed - offset) > 350) offset = observed;
+          else offset += .12 * (observed - offset);
+        }
+        if (samples.length > 2048) samples.splice(0, samples.length - 2048);
+        const previous = state;
+        state = s;
+        if (dialog.open && edit.k < 4 &&
+            (s.online !== previous.online || max(edit.k, s) !== max(edit.k, previous) ||
+             s.output !== previous.output)) {
+          syncSlider();
+          updateHint(edit.k);
+        }
+      } catch {
+        state = { session: state.session, seq: state.seq, lost: true };
+        dialog.close();
+      }
+      render();
+      setTimeout(poll, 100);
+    }
+    render();
+    draw();
+    poll();
+  </script>
+</html>

@@ -1,0 +1,8 @@
+.pio/
+.vscode/
+sdkconfig.*
+!sdkconfig.defaults
+managed_components/
+.DS_Store
+__pycache__/
+firmware/*.bin

@@ -1,0 +1,75 @@
+name: Tab5 firmware
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test controller, network and C6 update logic
+        run: |
+          mkdir -p .pio
+          for test in protocol network c6; do
+            clang++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -Iinclude test/$test.cpp -o .pio/$test
+            .pio/$test
+          done
+      - name: Build P4 firmware
+        run: |
+          python -m pip install platformio==6.2.0
+          pio run -e tab5
+      - name: Check embedded assets and run camera and touchscreen simulations
+        env:
+          CC: clang
+          CXX: clang++
+        run: |
+          python scripts/check_c6.py
+          python test/check_camera_tuning.py
+          python test/test_wifi_qr.py
+          cmake -S test/ui -B .pio/preview -DCMAKE_BUILD_TYPE=Release
+          cmake --build .pio/preview --parallel 4
+          .pio/preview/preview
+      - name: Test browser controls with a simulated DPS
+        run: |
+          npm install --prefix .pio/webtest playwright@1.55.1
+          .pio/webtest/node_modules/.bin/playwright install --with-deps chromium
+          NODE_PATH=.pio/webtest/node_modules node test/web.cjs
+      - name: Verify release tag and prepare image
+        if: startsWith(github.ref, 'refs/tags/')
+        run: python scripts/release.py "$GITHUB_REF_NAME"
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          name: tab5
+          path: .pio/release/
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tab5
+          path: release
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" \
+            --title "DPS 150 Tab5 $GITHUB_REF_NAME" --notes-file release/notes.md \
+            release/*.factory.bin release/SHA256SUMS

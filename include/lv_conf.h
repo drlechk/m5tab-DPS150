@@ -1,0 +1,39 @@
+#pragma once
+#define LV_CONF_H
+#define LV_USE_STDLIB_MALLOC LV_STDLIB_BUILTIN
+#define LV_USE_STDLIB_STRING LV_STDLIB_CLIB
+#define LV_USE_STDLIB_SPRINTF LV_STDLIB_CLIB
+#define LV_COLOR_FORMAT_DEFAULT LV_COLOR_FORMAT_RGB565
+#define LV_MEM_SIZE (24 * 1024U)
+#define LV_MEM_POOL_EXPAND_SIZE (4 * 1024 * 1024U)
+#define LV_DEF_REFR_PERIOD 16
+#define LV_DRAW_BUF_STRIDE_ALIGN 1
+#if defined(CONFIG_IDF_TARGET_ESP32P4)
+#define LV_DRAW_BUF_ALIGN CONFIG_CACHE_L2_CACHE_LINE_SIZE
+#else
+#define LV_DRAW_BUF_ALIGN 64
+#endif
+#define LV_USE_OS LV_OS_NONE
+// PPA copies opaque RGB565 plot images into the back buffer. Keep short bursts
+// so the continuously running DSI scanout can still access PSRAM.
+#if defined(CONFIG_IDF_TARGET_ESP32P4)
+#include "dps_lvgl_ppa.h"
+#define CONFIG_LV_DRAW_BUF_ALIGN LV_DRAW_BUF_ALIGN
+#define LV_USE_PPA 1
+#define LV_USE_PPA_IMG 1
+#define LV_PPA_BURST_LENGTH 64
+#endif
+#define LV_USE_LOG 0
+#define LV_USE_ASSERT_MALLOC 1
+#define LV_USE_ASSERT_NULL 1
+#define LV_USE_FLOAT 1
+#define LV_FONT_MONTSERRAT_10 1
+#define LV_FONT_MONTSERRAT_14 1
+#define LV_FONT_MONTSERRAT_16 1
+#define LV_FONT_MONTSERRAT_20 1
+#define LV_FONT_MONTSERRAT_24 1
+#define LV_FONT_MONTSERRAT_28 1
+#define LV_FONT_MONTSERRAT_32 1
+#define LV_FONT_MONTSERRAT_40 1
+#define LV_FONT_MONTSERRAT_48 1
+#define LV_FONT_DEFAULT &lv_font_montserrat_16

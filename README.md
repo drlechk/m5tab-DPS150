@@ -1,0 +1,113 @@
+# DPS 150 for M5Stack Tab5
+
+Control a FNIRSI DPS-150 from a Tab5 touchscreen, a browser or a PC serial application. The tablet connects to the power supply over USB-A and serves the web interface locally. No Internet connection is required to use it.
+
+[Download firmware](https://github.com/drlechk/m5tab-DPS150/releases/latest) · [Changelog](CHANGELOG.md) · [Web preview](docs/screenshots/web.png) · [Mobile preview](docs/screenshots/mobile.png)
+
+<img src="docs/screenshots/tablet.png" width="300" alt="Tab5 dashboard with simulated voltage, current and power traces"> <img src="docs/screenshots/program.png" width="300" alt="Voltage program with a linear ramp">
+
+## Getting started
+
+1. Use a Tab5 with 16 MB flash. Connect its USB-C port to the computer. Download the combined **factory.bin** image and **SHA256SUMS** from the same release. Verify with `shasum -a 256 -c SHA256SUMS`. Flash the combined image at **0x0**. This replaces the existing application. For example, with esptool 5 use `esptool --chip esp32p4 --port PORT write-flash 0x0 DPS-150-Tab5-1.0.0.factory.bin`, replacing PORT with the Tab5 serial port.
+2. Keep the tablet powered during the first boot. It checks the ESP32-C6 Wi-Fi firmware and may update it and restart.
+3. Power the DPS separately. Connect the **Micro-USB data port** on the DPS to the **USB-A host** on the Tab5 with a data cable. The USB-C input on the DPS supplies power. Leave the load disconnected for initial testing.
+4. Tap the USB icon next to Wi-Fi to check the model, firmware and packet counters. Compare the readings, limits and output state with the power supply before connecting a load.
+5. The tablet starts in English. Use **Settings → Deutsch** or **English** to change languages. The selection survives restarts. The browser interface is in German.
+
+**Check the output on the DPS itself before disconnecting cables.** Boot, USB release and reconnection do not send an output switching command. The last output state and setpoints can remain active after a disconnect.
+
+## Touchscreen and browser
+
+- Tap the voltage or current setpoint. Drag the slider, enter digits or use the fine adjustment buttons. Only **Set** sends the value. With the output on, a change takes effect immediately.
+- **ON** requires confirmation of both setpoints. **OFF** interrupts a running program and requests output shutdown. Check the readback. OVP and OCP are protective trip thresholds, separate from the operating setpoints.
+- The supply automatically regulates voltage (CV) until the load demands more than the current limit. In CC it reduces voltage to limit current. Set both limits to suit the load. The status shows the reported mode. The known protocol exposes register `0xDD` as a status value. There is no verified command for forcing CV or CC.
+- Choose a 5, 15, 30 or 60 second history. Pause freezes the chart while sampling continues. The three plots scale independently from zero. The rate in Hz counts received measurement packets, including unsolicited samples.
+- **Memory** manages M1–M6 on the DPS. Select a slot, edit both values or copy the active setpoints. Save overwrites that slot. Recall applies the stored pair with the output off. Both operations require the output off. Current is written and verified before voltage. Check both values if interrupted.
+- **Settings → Release USB** ends the tablet session. **Connect USB** starts a new session.
+
+## Voltage programs
+
+Select **Prog.** and choose a waveform. Set the minimum and maximum voltage and the frequency (0.01–0.50 Hz) or duration (2–100 seconds). Check the current limit and protection settings, then manually enable the output before starting.
+
+| Shape | Behavior |
+| --- | --- |
+| Sine | Repeats from the minimum for smooth sweeps |
+| Triangle | Repeats linear rises and falls |
+| Square | Alternates low and high with 50% duty cycle |
+| Ramp up / Ramp down | Moves linearly from one endpoint to the other once |
+| 10 steps | Increases in ten equal steps over one sweep |
+
+A falling ramp starts at the **maximum**. All other shapes start at the minimum. The tablet computes the voltage from elapsed time, rounds to 10 mV and verifies changes before sending the next step. Actual timing and settling depend on USB latency, the supply and the load. **Stop** holds the last setpoint. Single sweeps hold their final value. Protection events, missing acknowledgements, unexpected setpoint changes or USB loss stop the program. Closing a browser or changing Wi-Fi does not stop it.
+
+## Serial DPS emulation
+
+<img src="docs/screenshots/usb.png" width="275" alt="Settings with language selection and USB-C DPS emulation">
+
+1. Wait for valid DPS readings on the tablet. Stop any running program. Close the PC serial monitor.
+2. On the tablet, open **Settings → USB-C / DPS emulation**. Wait for **DPS emulation active**.
+3. Select the Tab5 serial port in the PC application, using **115200, 8N1**. Open the port after switching modes and clear any data left by the previous session. The ESP32-P4 [hardware USB Serial/JTAG port](https://docs.espressif.com/projects/esp-idf/en/latest/esp32p4/api-guides/usb-serial-jtag-console.html) retains its Espressif USB ID. Applications that only accept the DPS USB ID need a port-selection option.
+4. Close the PC application and tap the same switch to resume local control. The setting is session-only. Closing the serial port alone may leave emulation active.
+
+**The PC controls the real output.** A valid command goes directly to the supply, bypassing tablet entry limits and confirmations. Tablet and browser controls, including OFF, are disabled while the PC owns the session. Use a trusted computer. The bridge stops local polling and serial diagnostic messages, forwards complete checksum-valid `F1` frames unchanged and passes the raw replies back. The display can follow incoming measurements. If the PC does not request full status, the tablet hides stale values. No requests are replayed after reconnecting.
+
+## Wi-Fi and web control
+
+Open **Wi-Fi settings**. Choose **Access Point**, **Client** or **AP + Client**. The protected AP uses a new password at each restart. Open the displayed address, usually [192.168.4.1](http://192.168.4.1). The AP can move to 192.168.54.1 if the client network uses the same subnet.
+
+For client mode, choose **Scan QR code** and hold a standard Wi-Fi sharing QR code in view with its white border visible. Check the network name and tap **Apply**. The tablet saves the successful configuration in NVS and attempts to restore the previous network on failure. Use **Forget** and **Apply** to clear the saved client. [Camera implementation notes](docs/wifi-qr.md) are available in German.
+
+An **open AP** allows anyone in range to see measurements. On an open AP or whenever client mode is enabled, browser commands require the eight-digit web code shown on the tablet. The code changes on reboot. HTTP is unencrypted. Use only on trusted networks.
+
+## Firmware and diagnostics
+
+- **Settings → C6 firmware** displays the detected and embedded ESP-Hosted versions. On first boot for a new target version, a known mismatch triggers one update. An unknown version does not trigger a blind write. An NVS record prevents a reboot loop. To reinstall manually, stop any program, switch off the output and exit PC mode first. Keep power connected until verification and restart finish. The embedded C6 application in `assets/` is checked by SHA-256 during packaging and before use. Flash only the combined P4 image to the tablet.
+- The USB icon is turquoise for valid readings, yellow for a device still being identified, purple for PC control and red for errors. Check the data cable and separate DPS power if disconnected. The Tab5 uses the high-speed USB host, USB5V_EN on expander P3 and the CDC interface of `2E3C:5740`. Other USB IDs do not receive DPS commands.
+- In local mode the serial monitor reports USB packet counts, checksum errors and rendering times. The tablet requests a full status every 50 ms when idle and keeps 2,048 samples. A DPS-150 V1.2 delivered about 21 packets/s on the test tablet. The display refreshed at about 33 frames/s. These are separate rates.
+
+## Local HTTP API
+
+`GET /api/state?since=<seq>` returns the session, status, presets and up to 64 samples. Send decimal comma-separated commands to `POST /api/control` on the tablet IP with header `X-DPS-Control: 1` and, when required, `X-DPS-Code`. HTTP 202 indicates acceptance. Check subsequent status for confirmation.
+
+| Body | Operation |
+| --- | --- |
+| `session,register,value` | 193 voltage or 209 OVP in mV, 194 current or 210 OCP in mA |
+| `session,219,1,mV,mA` / `session,219,0` | Enable with confirmed setpoints / disable |
+| `session,1,slot,mV,mA` / `session,2,slot,mV,mA` | Save / recall matching slot 1–6 |
+| `session,3,min_mV,max_mV,frequency_mHz,shape` | Start program. Shape 0–5 selects sine, triangle, square, rise, fall or steps. Omitting shape selects sine. |
+| `session,4,0` | Stop the program |
+
+## Build and test
+
+Install PlatformIO Core with Python 3.11. The first build downloads the ESP-IDF and Arduino dependencies and prepares the LVGL simulator libraries.
+
+```sh
+pio run -e tab5
+pio run -e tab5 -t upload --upload-port PORT
+```
+
+The combined image is `.pio/build/tab5/firmware.factory.bin`. The app-only image is `firmware.bin` at 0x10000. To extend the tablet translations, use matching keys and format placeholders in [English](include/lang/en.inc) and [German](include/lang/de.inc). The language selection is in [Language.h](include/Language.h).
+
+```sh
+for test in protocol network c6; do
+  c++ -std=c++17 -Wall -Wextra -Werror -Iinclude test/$test.cpp -o .pio/$test && .pio/$test
+done
+python3 scripts/check_c6.py
+python3 test/check_camera_tuning.py
+python3 test/test_wifi_qr.py
+cmake -S test/ui -B .pio/preview -DCMAKE_BUILD_TYPE=Release
+cmake --build .pio/preview --parallel 4
+.pio/preview/preview
+npm install --prefix .pio/webtest playwright@1.55.1
+.pio/webtest/node_modules/.bin/playwright install chromium
+NODE_PATH=.pio/webtest/node_modules node test/web.cjs
+```
+
+These tests use captures, simulated UI events and intercepted HTTP requests. They never write to a connected power supply. The screenshots use simulated traces.
+
+For a new release, update `PROJECT_VER` in CMakeLists.txt, add a matching section to [CHANGELOG.md](CHANGELOG.md), commit and push a matching `vX.Y.Z` tag. The [workflow](.github/workflows/firmware.yml) runs tests, verifies the image version, and publishes the factory image and its SHA-256 with that section as release notes.
+
+## Credits
+
+The display, camera, font, SDIO configuration and embedded C6 image come from Embedded Filter Lab. The Tab5 port uses M5Unified, M5GFX, LVGL and Espressif drivers. The QR decoder is [quirc](components/quirc/LICENSE).
+
+Protocol references include [dps150tool](https://github.com/svenk123/dps150tool/tree/e7181fce9f9ff9b2b749e9921e8c710cd543dedd), [cho45's WebSerial implementation](https://github.com/cho45/fnirsi-dps-150/blob/6107bd34531aa52692d757e3b82d9573750311ac/dps-150.js) and [Kaushik Ray's driver](https://github.com/kaushikray2/fnirsi-dps150/blob/8c84f50a02d8a0d766b4b82c4e01dfb335b8b1df/fnirsi.py). Tests replay captures by [Kaushik Ray](https://github.com/kaushikray2/fnirsi-dps150/blob/8c84f50a02d8a0d766b4b82c4e01dfb335b8b1df/probe/web_unit_capture.bin) and [Markus Mayer](https://github.com/sunsided/fnirsi/tree/126a84546487c1e7f3027557e86e0b082906fd5b/crates/fnirsi-psu/tests/fixtures). See [third-party notices](docs/licenses) and the [project license](LICENSE).
