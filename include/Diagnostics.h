@@ -12,6 +12,9 @@ class Diagnostics {
   void mute(bool value) {
     std::lock_guard guard(lock);
     quiet = value;
+    // Arduino HWCDC with a zero TX timeout discards one contiguous
+    // ring-buffer region per flush. A wrapped queue has two regions.
+    Serial.flush();
     Serial.flush();
   }
   template <typename... Args>

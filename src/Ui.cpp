@@ -8,6 +8,7 @@
 #include <string>
 
 LV_FONT_DECLARE(dps_font_16)
+LV_FONT_DECLARE(dps_latin_20)
 namespace dps {
 namespace {
 using namespace display;
@@ -75,7 +76,14 @@ Obj box(Obj parent, int x, int y, int w, int h, unsigned c, int radius = 14, boo
 }
 Obj label(Obj parent, int x, int y, const char* s, unsigned c = white, Font f = &dps_font_16) {
   auto o = lv_label_create(parent);
-  lv_obj_set_style_text_font(o, f, 0);
+  // LVGL ships an ASCII subset. Keep its metrics, kerning and icons, and
+  // resolve German characters from Montserrat Medium at the same size.
+  static const lv_font_t latin20 = [] {
+    auto font = lv_font_montserrat_20;
+    font.fallback = &dps_latin_20;
+    return font;
+  }();
+  lv_obj_set_style_text_font(o, f == &lv_font_montserrat_20 ? &latin20 : f, 0);
   color(o, c);
   lv_label_set_text(o, s);
   lv_obj_set_pos(o, x, y);

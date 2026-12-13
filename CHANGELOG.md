@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1
+
+- Render German umlauts and ß in 20 px tablet labels, including Wi-Fi network names and the empty selection message.
+- Clear both regions of a wrapped USB diagnostic buffer when switching to DPS emulation.
+
+Flash the combined factory image at **0x0** on the 16 MB Tab5. Verify the SHA-256 checksum first.
+
 ## 1.0.0
 
 First public firmware release for the M5Stack Tab5 and FNIRSI DPS-150.

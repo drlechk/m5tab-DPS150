@@ -189,6 +189,22 @@ int main() {
   if (device.next(now + 100).bytes[2] != Output) return 4;
   click(LV_SYMBOL_WIFI);
   click("Client");
+  now += 150;
+  capture(".pio/wifi-german.ppm");
+  auto* panel = findKey(lv_screen_active(), "Kein WLAN gewählt");
+  if (!panel) return 30;
+  bool checked = false;
+  for (unsigned j = 0; j < lv_obj_get_child_count(panel); ++j) {
+    auto* label = lv_obj_get_child(panel, j);
+    if (!lv_obj_check_type(label, &lv_label_class) || strcmp(lv_label_get_text(label), de::noNetwork)) continue;
+    const auto* font = lv_obj_get_style_text_font(label, LV_PART_MAIN);
+    for (char32_t letter : std::u32string(U"ÄÖÜäöüß")) {
+      lv_font_glyph_dsc_t glyph{};
+      if (!lv_font_get_glyph_dsc(font, &glyph, letter, 0) || glyph.is_placeholder || !glyph.box_w) return 31;
+    }
+    checked = true;
+  }
+  if (!checked) return 32;
   if (!lv_obj_has_state(findKey(lv_screen_active(), "Anwenden"), LV_STATE_DISABLED)) return 18;
   click("QR-Code scannen");
   now += 150;

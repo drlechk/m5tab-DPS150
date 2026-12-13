@@ -8,11 +8,11 @@ Control a FNIRSI DPS-150 from a Tab5 touchscreen, a browser or a PC serial appli
 
 ## Getting started
 
-1. Use a Tab5 with 16 MB flash. Connect its USB-C port to the computer. Download the combined **factory.bin** image and **SHA256SUMS** from the same release. Verify with `shasum -a 256 -c SHA256SUMS`. Flash the combined image at **0x0**. This replaces the existing application. For example, with esptool 5 use `esptool --chip esp32p4 --port PORT write-flash 0x0 DPS-150-Tab5-1.0.0.factory.bin`, replacing PORT with the Tab5 serial port.
+1. Use a Tab5 with 16 MB flash. Connect its USB-C port to the computer. Download the combined **factory.bin** image and **SHA256SUMS** from the same release. Verify with `shasum -a 256 -c SHA256SUMS`. Flash the combined image at **0x0**. This replaces the existing application. For example, with esptool 5 use `esptool --chip esp32p4 --port PORT write-flash 0x0 DPS-150-Tab5-1.0.1.factory.bin`, replacing PORT with the Tab5 serial port.
 2. Keep the tablet powered during the first boot. It checks the ESP32-C6 Wi-Fi firmware and may update it and restart.
 3. Power the DPS separately. Connect the **Micro-USB data port** on the DPS to the **USB-A host** on the Tab5 with a data cable. The USB-C input on the DPS supplies power. Leave the load disconnected for initial testing.
 4. Tap the USB icon next to Wi-Fi to check the model, firmware and packet counters. Compare the readings, limits and output state with the power supply before connecting a load.
-5. The tablet starts in English. Use **Settings → Deutsch** or **English** to change languages. The selection survives restarts. The browser interface is in German.
+5. The tablet starts in English. Use **Settings → Deutsch** or **English** to change languages. The selection survives restarts. [German Wi-Fi example](docs/screenshots/wifi-german.png). The browser interface is in German.
 
 **Check the output on the DPS itself before disconnecting cables.** Boot, USB release and reconnection do not send an output switching command. The last output state and setpoints can remain active after a disconnect.
 
