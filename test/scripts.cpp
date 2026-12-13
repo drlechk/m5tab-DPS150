@@ -160,7 +160,10 @@ void libraryTest() {
   auto path = dir.string();
   assert(mkdtemp(path.data()));
   ScriptLibrary storage;
+  storage.unavailable("nonempty");
+  assert(scriptList(storage).find("\"writable\":0,\"storage\":\"nonempty\"") != std::string::npos);
   storage.load(path.c_str());
+  assert(scriptList(storage).find("\"writable\":1,\"storage\":\"ready\"") != std::string::npos);
   auto request = [&](std::string text) { return scriptRequest(text, storage, controller); };
   auto initial = storage.get(0);
   auto save = "save,0," + std::to_string(initial.revision()) + "\nTest\nhold 2 5";
@@ -176,11 +179,11 @@ void libraryTest() {
 }
 }  // namespace
 int main(int argc, char** argv) {
-  if (argc == 2) {
+  if (argc == 2 || argc == 3) {
     setup();
     scripts.load(argv[1]);
     std::string request{std::istreambuf_iterator<char>(std::cin), {}};
-    auto reply = scriptRequest(request, scripts, controller);
+    auto reply = scriptRequest(request, scripts, controller, argc == 3);
     std::cout << reply.status << "\n" << reply.body;
     return 0;
   }

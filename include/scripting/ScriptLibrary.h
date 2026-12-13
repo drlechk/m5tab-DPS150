@@ -60,30 +60,34 @@ class ScriptLibrary {
     return entries[id].modified ? entries[id] : factory(id, germanName);
   }
   bool mounted() const { return !directory.empty(); }
+  // Set during boot, before starting the HTTP server.
+  void unavailable(const char* reason) { failure = reason; }
+  const char* status() const { return mounted() ? "ready" : failure; }
   // The HTTP server is the sole writer. Publish the change only after atomic rename.
   const char* change(unsigned id, uint32_t revision, ScriptEntry item) {
-    if (!mounted()) return "Skriptspeicher nicht verfügbar.";
-    if (id >= slots || get(id).revision() != revision) return "Platz geändert. Bibliothek neu laden.";
+    if (!mounted()) return de::scriptErrorUnavailable;
+    if (id >= slots || get(id).revision() != revision) return de::scriptErrorStale;
     auto file = path(id);
     if (item.modified) {
       VoltageScript script;
       if (!validName(item.name))
-        return "Name mit 1 bis 24 Byte, ohne Randabstände. ASCII und ÄÖÜäöüß erlaubt.";
-      if (script.compile(item.source)) return "Ungültiges Skript.";
+        return de::scriptErrorName;
+      if (script.compile(item.source)) return de::scriptErrorInvalid;
       auto data = item.name + "\n" + item.source;
       auto tmp = directory + "/draft";
       FILE* f = fopen(tmp.c_str(), "wb");
-      if (!f) return "Schreiben fehlgeschlagen.";
+      if (!f) return de::scriptErrorWrite;
       bool ok = fwrite(data.data(), 1, data.size(), f) == data.size();
-      if (fclose(f) || !ok || rename(tmp.c_str(), file.c_str())) return "Speichern fehlgeschlagen.";
+      if (fclose(f) || !ok || rename(tmp.c_str(), file.c_str())) return de::scriptErrorSave;
     } else if (get(id).modified && remove(file.c_str()))
-      return "Löschen fehlgeschlagen.";
+      return de::scriptErrorDelete;
     std::lock_guard guard(lock);
     entries[id] = std::move(item);
     return nullptr;
   }
 
  private:
+  const char* failure = "unavailable";
   std::string path(unsigned id) const { return directory + "/prog" + std::to_string(id); }
   std::mutex lock;
   std::string directory;

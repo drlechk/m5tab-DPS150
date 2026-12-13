@@ -42,6 +42,7 @@ Use free 3.3 V pins only. Stop holds the last setpoint. OFF switches output off.
 
 async function scriptApi(body) {
   const headers = { "X-DPS-Control": "1" };
+  if (en) headers["X-DPS-Language"] = "en";
   if (state.codeRequired) headers["X-DPS-Code"] = $("#webCode").value;
   const response = await fetch("/api/scripts", {
     method: "POST",
@@ -124,8 +125,6 @@ function checkScript() {
           })
           .join(" "),
       );
-      if (!writable)
-        feedback.textContent = t("Skriptspeicher nicht verfügbar.", "Script storage unavailable.");
     } catch (e) {
       if (requestId === id) feedback.textContent = e.message;
     }
@@ -147,6 +146,28 @@ function selectScript(index, draft) {
 function setLibrary(data) {
   entries = data.items;
   writable = data.writable;
+  const warning = $("#storageWarning");
+  warning.hidden = !!writable;
+  if (!writable) {
+    const reasons = {
+      nonempty: t(
+        "Vorhandene Daten sind nicht lesbar und bleiben erhalten.",
+        "Existing data could not be opened and has been preserved.",
+      ),
+      missing: t("Skriptpartition fehlt.", "Script partition missing."),
+      read: t("Flash-Lesefehler.", "Flash read failed."),
+      initialize: t(
+        "Einrichtung des leeren Speichers fehlgeschlagen.",
+        "Empty storage could not be initialized.",
+      ),
+      mount: t("LittleFS konnte nicht eingebunden werden.", "LittleFS could not be mounted."),
+    };
+    warning.querySelector("span").textContent =
+      t("Skriptspeicher nicht verfügbar. ", "Script storage unavailable. ") + (reasons[data.storage] || "");
+    const link = warning.querySelector("a");
+    link.hidden = data.storage !== "nonempty";
+    link.textContent = t("Speicher über USB prüfen", "Check storage over USB");
+  }
   library.replaceChildren();
   entries.forEach((entry, index) => {
     const number = index < 6 ? "T" + (index + 1) : "S" + (index - 5);

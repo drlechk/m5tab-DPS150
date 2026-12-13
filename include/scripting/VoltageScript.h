@@ -74,7 +74,7 @@ class VoltageScript {
       return Error{line, reason};
     };
     if (source.size() > maxBytes || source.find('\0') != source.npos)
-      return fail("Maximal 1536 Byte, keine Nullzeichen.");
+      return fail(de::scriptErrorSize);
     bool mode = false;
     Trigger gate;
     while (!source.empty()) {
@@ -89,12 +89,12 @@ class VoltageScript {
       if (op == "wait" || op == "out") {
         if (a.size() && a.front() == 'G') a.remove_prefix(1);
         int pin = decimal(a, 1);
-        if (!Trigger::supported(pin)) return fail("GPIO am Tab5 nicht freigegeben.");
+        if (!Trigger::supported(pin)) return fail(de::scriptErrorPin);
         for (unsigned j = 0; j < outputCount; ++j)
-          if (rules[j].pin == pin) return fail("GPIO bereits als Ausgang belegt.");
+          if (rules[j].pin == pin) return fail(de::scriptErrorPinBusy);
         if (op == "out") {
           if (count || gate.pin >= 0 || outputCount == maxOutputs)
-            return fail("Maximal sechs Ausgänge vor dem ersten Abschnitt definieren.");
+            return fail(de::scriptErrorOutputLimit);
           auto& rule = rules[outputCount++];
           rule.pin = pin;
           if (b == "voltage")
@@ -104,8 +104,8 @@ class VoltageScript {
           else if (b == "power")
             rule.metric = OutputRule::Power;
           else
-            return fail("Messwert voltage, current oder power.");
-          if (c != "<" && c != "<=" && c != ">" && c != ">=") return fail("Vergleich <, <=, > oder >=.");
+            return fail(de::scriptErrorMetric);
+          if (c != "<" && c != "<=" && c != ">" && c != ">=") return fail(de::scriptErrorComparison);
           rule.above = c.front() == '>';
           rule.inclusive = c.size() == 2;
           rule.threshold = decimal(token(row), 1000);
@@ -116,21 +116,21 @@ class VoltageScript {
                                                            : 150000;
           if (rule.threshold < 0 || rule.threshold > limit || rule.hysteresis < 0 ||
               rule.hysteresis > (rule.above ? rule.threshold : limit - rule.threshold) || !token(row).empty())
-            return fail("Schwellwert und Hysterese in V, A oder W prüfen.");
+            return fail(de::scriptErrorThreshold);
           continue;
         }
-        if (gate.pin >= 0) return fail("Zwischen zwei Triggern fehlt ein Abschnitt.");
+        if (gate.pin >= 0) return fail(de::scriptErrorBetween);
         gate.pin = pin;
         unsigned event = 0;
         while (event <= Trigger::Low && b != Trigger::names[event]) ++event;
-        if (event > Trigger::Low) return fail("Trigger rising, falling, change, high oder low.");
+        if (event > Trigger::Low) return fail(de::scriptErrorEvent);
         gate.event = Trigger::Event(event);
         auto d = token(row), pull = token(row);
         int timeout = c.empty() ? 0 : decimal(c, 100);
         int debounce = d.empty() ? 20 : decimal(d, 1);
         if (timeout < 0 || timeout > 360000 || debounce < 0 || debounce > 1000 ||
             (timeout && timeout * 10 <= debounce))
-          return fail("Timeout 0 bis 3600 s, länger als Entprellung (0 bis 1000 ms).");
+          return fail(de::scriptErrorTimeout);
         gate.timeout = timeout * 10;
         gate.debounce = debounce;
         if (pull == "up")
@@ -138,43 +138,43 @@ class VoltageScript {
         else if (pull == "down")
           gate.mode = PinMode::PullDown;
         else if (!pull.empty() && pull != "float")
-          return fail("Eingang up, down oder float.");
-        if (!token(row).empty()) return fail("Zu viele Argumente.");
+          return fail(de::scriptErrorPull);
+        if (!token(row).empty()) return fail(de::scriptErrorArguments);
         continue;
       }
-      if (!token(row).empty()) return fail("Zu viele Argumente.");
+      if (!token(row).empty()) return fail(de::scriptErrorArguments);
       if (op == "once" || op == "repeat") {
         if (mode || count || gate.pin >= 0 || !b.empty() || (op == "once" && !a.empty()))
-          return fail("Einmal am Anfang once oder repeat angeben.");
+          return fail(de::scriptErrorMode);
         mode = true;
         if (op == "repeat") {
           cycles = 0;
           if (!a.empty()) {
             int n = decimal(a, 1);
-            if (n < 1 || n > 999) return fail("Wiederholungen von 1 bis 999.");
+            if (n < 1 || n > 999) return fail(de::scriptErrorRepeats);
             cycles = n;
           }
         }
         continue;
       }
-      if (count == maxSteps) return fail("Maximal 32 Abschnitte.");
+      if (count == maxSteps) return fail(de::scriptErrorSegments);
       unsigned shape = 0;
       while (shape < unsigned(Shape::Count) && op != shapes[shape]) ++shape;
       bool hold = op == "hold", ramp = op == "ramp";
-      if (!hold && !ramp && shape == unsigned(Shape::Count)) return fail("Unbekannter Befehl.");
+      if (!hold && !ramp && shape == unsigned(Shape::Count)) return fail(de::scriptErrorCommand);
       int v = decimal(a, 100), u = hold ? v : decimal(b, 100);
       if (v < 0 || v > 3000 || u < 0 || u > 3000)
-        return fail("Spannung 0 bis 30 V, maximal zwei Nachkommastellen.");
+        return fail(de::scriptErrorVoltage);
       int time = decimal(hold ? b : c, 100);
       if (hold || ramp) {
         if ((hold && !c.empty()) || time < 20 || time > 360000)
-          return fail("Dauer 0.20 bis 3600 s. hold V s oder ramp V V s.");
+          return fail(de::scriptErrorDuration);
         append(
             {10 * std::min(v, u), 10 * std::max(v, u), 0, v > u ? Shape::Fall : Shape::Rise, Playback::Once},
             time * 10);
       } else {
-        if (v >= u) return fail("Minimum muss kleiner als Maximum sein.");
-        if (time < 1 || time > 50) return fail("Frequenz 0.01 bis 0.50 Hz, Schritt 0.01.");
+        if (v >= u) return fail(de::scriptErrorRange);
+        if (time < 1 || time > 50) return fail(de::scriptErrorFrequency);
         append({10 * v, 10 * u, time * 10, Shape(shape), Playback::Once}, periodMs(time * 10));
       }
       if (gate.pin >= 0) {
@@ -183,8 +183,8 @@ class VoltageScript {
         gate = {};
       }
     }
-    if (gate.pin >= 0) return fail("Nach wait fehlt ein Abschnitt.");
-    if (!count) return fail("Mindestens einen Abschnitt angeben.");
+    if (gate.pin >= 0) return fail(de::scriptErrorAfterWait);
+    if (!count) return fail(de::scriptErrorEmpty);
     if (!cycles && count == 1) steps[0].wave.playback = Playback::Repeat;
     return {};
   }

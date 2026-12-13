@@ -12,7 +12,7 @@ Control a [FNIRSI DPS-150](https://www.fnirsi.com/products/dps-150) from a Tab5 
 2. Keep the tablet powered during the first boot. It checks the ESP32-C6 Wi-Fi firmware and may update it and restart.
 3. Power the DPS separately. Connect the **Micro-USB data port** on the DPS to the **USB-A host** on the Tab5 with a data cable. The USB-C input on the DPS supplies power. Leave the load disconnected for initial testing.
 4. Tap the USB icon next to Wi-Fi to check the model, firmware and packet counters. Compare the readings, limits and output state with the power supply before connecting a load.
-5. The tablet starts in English. Use **Settings → Deutsch** or **English** to change languages. The selection survives restarts. [German Wi-Fi example](docs/screenshots/wifi-german.png). The browser starts in German. Select **EN** or open `/?lang=en` for English.
+5. The tablet starts in English. Use **Settings → Deutsch** or **English** to change languages. The selection survives restarts. [German Wi-Fi example](docs/screenshots/wifi-german.png). The browser also starts in English. Select **DE** or open `/?lang=de` for German.
 
 **Check the output on the DPS itself before disconnecting cables.** Boot, USB release and reconnection do not send an output switching command. The last output state and setpoints can remain active after a disconnect.
 
@@ -25,7 +25,7 @@ For a **fresh install**, download the versioned factory image and SHA256SUMS fro
 ```sh
 python -m pip install "esptool>=5,<6"
 python -m esptool --chip esp32p4 --port PORT flash-id
-python -m esptool --chip esp32p4 --port PORT write-flash 0x0 DPS-150-Tab5-1.3.0.factory.bin
+python -m esptool --chip esp32p4 --port PORT write-flash 0x0 DPS-150-Tab5-1.3.1.factory.bin
 ```
 
 For an **update** of a Tab5 already using this project's partition layout, download the four individual binaries from one release. Verify them against SHA256SUMS (PARTS.SHA256 on older releases). The following command leaves the settings partition at 0x9000 intact.
@@ -166,12 +166,12 @@ For a new release, update `PROJECT_VER` in CMakeLists.txt, add a matching sectio
 
 The browser uses [Espressif esptool-js](https://github.com/espressif/esptool-js) over Web Serial. It verifies the download, checks the ESP32-P4 and flash size, writes the combined image at 0x0 and verifies the flash contents before reset. The browser cannot identify the exact board model from the chip alone. Select only your Tab5. All fonts, scripts and firmware are served locally by the static site.
 
-To preview the installer after building the firmware and packaging it with <code>python3 scripts/release.py v1.3.0</code>, use Node.js 22 or newer and run the following from the project root. Match RELEASE_TAG to the packaged build.
+To preview the installer after building the firmware and packaging it with <code>python3 scripts/release.py v1.3.1</code>, use Node.js 22 or newer and run the following from the project root. Match RELEASE_TAG to the packaged build.
 
 ```sh
 cd installer
 npm ci
-RELEASE_TAG=v1.3.0 npm run build
+RELEASE_TAG=v1.3.1 npm run build
 node --test test.mjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 ```

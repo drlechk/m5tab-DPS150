@@ -84,7 +84,7 @@ esp_err_t control(httpd_req_t* r) {
     pos += n;
   }
   if (script) {
-    auto result = scriptRequest(body, scripts, device);
+    auto result = scriptRequest(body, scripts, device, header(r, "X-DPS-Language", "en"));
     httpd_resp_set_hdr(r, "Cache-Control", "no-store");
     if (result.status == 400) httpd_resp_set_status(r, "400 Bad Request");
     if (result.status == 409) httpd_resp_set_status(r, "409 Conflict");

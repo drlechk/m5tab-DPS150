@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.1
+
+- Open the Tab5 web dashboard in English by default. Choose **DE** for German. Script validation messages follow the selected language.
+- Explain why script storage is unavailable and keep the warning visible while editing. Unreadable volumes stay protected.
+- [Check script storage over USB](https://drlechk.github.io/m5tab-DPS150/storage.html) without reinstalling. The tool also works with the original v1.3.0 release. It requires a verified local backup and confirmation before resetting unrecognized data.
+
+The factory image replaces saved settings. For an update that keeps Wi-Fi settings, use the four files at the [documented offsets](https://github.com/drlechk/m5tab-DPS150/blob/v1.3.1/README.md#flash-with-esptool).
+
 ## 1.3.0
 
 - Write voltage scripts in the local web editor. Preview, edit or duplicate six waveform templates and save six additional profiles on the Tab5. Open **Prog. → My scripts** to run them without a browser.

@@ -6,7 +6,7 @@ The Tab5 runs the entire voltage profile locally. The browser edits and previews
 
 ## Try a profile without GPIO
 
-1. Open the tablet's web address. Choose **EN** for English. Enter the Tab5 web code when prompted.
+1. Open the tablet's web address. English is the default in v1.3.1. Select **DE** for German. Enter the Tab5 web code when prompted.
 2. Select **Scripts**. Choose a template and **Duplicate** it. Replace the name and source with your own. The tablet checks the code after each edit. A syntax error points to its line. Saving and previewing never start playback.
 3. Save with **Save on Tab5**. You can edit and save with the supply disconnected. Reopen **Prog. → My scripts** on the tablet to select your copy.
 4. Check the entire voltage range, starting setpoint, current limit, protection and any GPIO connections. First test without a load. Enable the output manually, then choose **Start program**. In the browser, **Run** starts the current editor contents, including unsaved edits.
@@ -28,6 +28,18 @@ The six template slots T1–T6 contain the existing waveforms as source code. Sa
 The web **Prog. → Edit as script** action transfers the current quick settings into a draft for the corresponding template. A single waveform with once or unbounded repeat and no GPIO also offers timing and range controls on the tablet. Those adjustments are temporary. Use the web editor to persist changes.
 
 Names accept 1–24 UTF-8 bytes of printable ASCII or German letters ÄÖÜäöüß, without leading or trailing spaces. Scripts allow 1,536 bytes and 32 voltage segments. Comments and blank lines count towards the byte limit. Files live in LittleFS on the existing data partition labelled `spiffs`. An erased partition is initialized on first use. Unreadable non-empty storage is left intact. Keep a separate copy before erasing flash. If a browser reports a stale slot, copy out the draft and reopen the editor to reload the library.
+
+### If script storage is unavailable
+
+Reinstalling the factory image leaves the script partition intact. Even one byte left by an earlier application can prevent first-use formatting when LittleFS cannot open the volume.
+
+With the DPS disconnected, open [Check script storage](https://drlechk.github.io/m5tab-DPS150/storage.html) in desktop Chrome or Edge over USB-C. The read-only check supports the current web installer firmware and the original v1.3.0 release. It restarts the tablet.
+
+- **Empty** — let the tablet restart and check the editor again.
+- **LittleFS signature** — keep a backup. Reset is blocked to protect existing scripts.
+- **Unrecognized data** — if the error persists, save a verified backup. Only confirm a reset if you can discard the old partition contents. This erases the entire script partition, including any damaged scripts. The firmware and Wi-Fi settings stay intact.
+
+After a reset, reopen Scripts, duplicate a template, save it and check **Prog. → My scripts** after restarting. For missing partitions, flash read failures or mount errors, report the exact message and firmware version. Keep raw backups private.
 
 ## Language
 
@@ -113,7 +125,7 @@ Use `POST /api/scripts` with the same host, control and web-code headers as [the
 
 | Body | Response |
 | --- | --- |
-| `list` | Writable flag and all entries, including source, name and revision |
+| `list` | Writable flag, storage status and all entries, including source, name and revision |
 | `check\nSOURCE` | Duration in ms, cycle count (0 means continuous), waits, outputs, voltage limits and preview points in mV |
 | `save,slot,revision\nNAME\nSOURCE` | Updated library after validation and atomic replacement |
 | `reset,slot,revision` | Restore a template or delete a custom entry |

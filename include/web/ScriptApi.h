@@ -27,7 +27,8 @@ inline std::string quotedText(std::string_view text) {
 }
 
 inline std::string scriptList(ScriptLibrary& library) {
-  std::string json = "{\"writable\":" + std::to_string(library.mounted()) + ",\"items\":[";
+  std::string json = "{\"writable\":" + std::to_string(library.mounted()) +
+                     ",\"storage\":" + quotedText(library.status()) + ",\"items\":[";
   for (unsigned i = 0; i < ScriptLibrary::slots; ++i) {
     auto entry = library.get(i);
     if (i) json += ',';
@@ -38,7 +39,9 @@ inline std::string scriptList(ScriptLibrary& library) {
   return json + "]}";
 }
 
-inline ScriptReply scriptRequest(std::string_view body, ScriptLibrary& library, Controller& controller) {
+inline ScriptReply scriptRequest(std::string_view body, ScriptLibrary& library, Controller& controller,
+                                 bool useEnglish = false) {
+  auto local = [useEnglish](const char* text) { return useEnglish ? english(text) : text; };
   auto take = [](std::string_view& text, char delimiter) {
     auto pos = text.find(delimiter);
     auto value = text.substr(0, pos);
@@ -51,28 +54,28 @@ inline ScriptReply scriptRequest(std::string_view body, ScriptLibrary& library, 
   uint32_t id = 0, revision = 0;
   if (op == "save" || op == "reset") {
     if (!integer(take(header, ','), id) || !integer(header, revision) || id >= ScriptLibrary::slots)
-      return {400, "Ungültiger Speicherplatz."};
-    if (controller.snapshot().busy) return {409, "Gerät beschäftigt."};
+      return {400, local(de::scriptErrorSlot)};
+    if (controller.snapshot().busy) return {409, local(de::scriptErrorBusy)};
     if (op == "reset") {
-      if (!body.empty()) return {400, "Ungültige Eingabe."};
-      if (auto error = library.change(id, revision, {})) return {409, error};
+      if (!body.empty()) return {400, local(de::scriptErrorInput)};
+      if (auto error = library.change(id, revision, {})) return {409, local(error)};
       return {200, scriptList(library)};
     }
   } else if (op == "run") {
-    if (!integer(header, id)) return {400, "Ungültige Sitzung."};
+    if (!integer(header, id)) return {400, local(de::scriptErrorSession)};
   } else if (op != "check" || !header.empty())
-    return {400, "Ungültige Eingabe."};
+    return {400, local(de::scriptErrorInput)};
   auto name = op == "save" ? take(body, '\n') : std::string_view{};
   VoltageScript plan;
   if (auto error = plan.compile(body))
-    return {400, "Zeile " + std::to_string(error.line) + " · " + error.message};
+    return {400, (useEnglish ? "Line " : "Zeile ") + std::to_string(error.line) + " · " + local(error.message)};
   if (op == "save") {
     if (auto error = library.change(id, revision, {std::string(name), std::string(body), true}))
-      return {409, error};
+      return {409, local(error)};
     return {200, scriptList(library)};
   }
   if (op == "run") {
-    if (!controller.startScript(id, plan)) return {409, "Gerät, Ausgang oder Schutzgrenzen prüfen."};
+    if (!controller.startScript(id, plan)) return {409, local(de::scriptErrorProtection)};
     return {202, "{}"};
   }
   std::string json =

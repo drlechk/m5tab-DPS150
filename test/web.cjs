@@ -12,7 +12,8 @@ const store = fs.mkdtempSync(".pio/web-scripts-");
     page.setDefaultTimeout(3000);
     const errors = [],
       commands = [];
-    let offline = false,
+    let storageError = false,
+      offline = false,
       reject = false;
     page.on("pageerror", (e) => errors.push(e.message));
     const s = {
@@ -56,8 +57,13 @@ const store = fs.mkdtempSync(".pio/web-scripts-");
         if (s.codeRequired && req.headers()["x-dps-code"] !== "12345678")
           return route.fulfill({ status: 403 });
         const input = req.postData().replace(/^run,9\n/, "run,1\n");
-        const response = execFileSync(".pio/scripts", [store], { input, encoding: "utf8" });
+        const args = req.headers()["x-dps-language"] === "en" ? [store, "en"] : [store];
+        const response = execFileSync(".pio/scripts", args, { input, encoding: "utf8" });
         const status = Number(response.slice(0, 3));
+        if (input === "list" && storageError)
+          return route.fulfill({
+            json: { ...JSON.parse(response.slice(4)), writable: 0, storage: "nonempty" },
+          });
         if (status === 202) s.running = s.busy = 1;
         return route.fulfill({ status, body: response.slice(4) });
       }
@@ -87,6 +93,12 @@ const store = fs.mkdtempSync(".pio/web-scripts-");
       return route.fulfill({ json: { ...s, usb: english ? "USB connected" : s.usb, samples } });
     });
     await page.goto("http://dps.invalid/");
+    assert.equal(await page.getAttribute("html", "lang"), "en");
+    assert.equal(await page.textContent("#language"), "DE");
+    await page.click("#language");
+    await page.waitForURL("**/?lang=de");
+    assert.equal(await page.getAttribute("html", "lang"), "de");
+    assert.equal(await page.textContent("#language"), "EN");
     await page.waitForSelector("#on:enabled");
     assert.match(await page.textContent("#link"), /USB verbunden/);
     await page.click("#on");
@@ -318,6 +330,20 @@ const store = fs.mkdtempSync(".pio/web-scripts-");
     await page.waitForSelector("#scripts[open]");
     assert.match(await page.inputValue("#source"), /^once\nrise /);
     await page.click("#closeScripts");
+    storageError = true;
+    await page.goto("http://dps.invalid/");
+    await page.click("#openScripts");
+    await page.getByText(/Existing data could not be opened/).waitFor();
+    assert.equal(
+      await page.getAttribute("#storageWarning a", "href"),
+      "https://drlechk.github.io/m5tab-DPS150/storage.html",
+    );
+    await page.fill("#source", "hold 1 1");
+    await page.waitForSelector("#runScript:enabled");
+    assert(await page.isDisabled("#saveScript"));
+    await page.fill("#source", "bogus");
+    await page.getByText("Line 1 · Unknown command.").waitFor();
+    assert(await page.isVisible("#storageWarning"));
     assert.deepEqual(errors, []);
     console.log("Browser tests passed.");
   } finally {

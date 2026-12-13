@@ -1,5 +1,5 @@
 "use strict";
-const en = new URLSearchParams(location.search).get("lang") === "en";
+const en = new URLSearchParams(location.search).get("lang") !== "de";
 const t = (de, english) => (en ? english : de);
 if (en) {
   document.documentElement.lang = "en";
