@@ -45,6 +45,7 @@ const path = require("node:path");
     await page.goto("http://127.0.0.1:" + server.address().port + "/");
     await page.evaluate(() => document.fonts.ready);
     const guide = page.locator("#guide");
+    assert.equal(await guide.count(), 1);
     const chapters = guide.locator("details");
     assert.equal(await chapters.count(), 10);
     for (const width of [1440, 1024, 768, 390, 360]) {
