@@ -44,11 +44,34 @@ const path = require("node:path");
     );
     await page.goto("http://127.0.0.1:" + server.address().port + "/");
     await page.evaluate(() => document.fonts.ready);
+    const guide = page.locator("#guide");
+    const chapters = guide.locator("details");
+    assert.equal(await chapters.count(), 10);
     for (const width of [1440, 1024, 768, 390, 360]) {
       await page.setViewportSize({ width, height: 940 });
+      assert(await page.locator('nav a[href="#guide"]').isVisible());
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       if ([1440, 390].includes(width))
         await page.screenshot({ path: "../.pio/install-" + width + ".png", fullPage: true });
+    }
+    await page.click('nav a[href="#guide"]');
+    await page.waitForURL("**/#guide");
+    for (const chapter of await chapters.all()) {
+      if (!(await chapter.evaluate((el) => el.open))) await chapter.locator("summary").click();
+      const images = chapter.locator("[data-zoom]");
+      assert((await images.count()) > 0);
+      for (const button of await images.all()) {
+        await button.click();
+        await button.locator("img").evaluate((img) => img.decode());
+        await page.locator("#zoom[open] img").evaluate((img) => img.decode());
+        assert.equal(
+          await page.getAttribute("#zoom img", "src"),
+          await button.locator("img").getAttribute("src"),
+        );
+        await page.keyboard.press("Escape");
+      }
+      assert(await chapter.evaluate((el) => el.scrollWidth <= el.clientWidth));
+      await chapter.locator("summary").click();
     }
     for (const name of ["web", "program", "editor", "scripts", "splash", "usb", "memory"]) {
       await page.click("[data-shot=" + name + "]");

@@ -58,11 +58,31 @@ write(
     .replace("{{length}}", String(data.length - 0x10000)),
 );
 write("dist/SHA256SUMS", hash + "  " + file + "\n");
-for (const name of ["tablet", "program", "web", "memory", "usb", "splash", "editor", "scripts"])
+for (const name of [
+  "tablet",
+  "program",
+  "web",
+  "memory",
+  "usb",
+  "splash",
+  "editor",
+  "scripts",
+  "offline",
+  "current-limit",
+  "voltage",
+  "confirm",
+  "save",
+  "access-point",
+  "client",
+  "mobile",
+  "bridge",
+  "pc-control",
+])
   cpSync("../docs/screenshots/" + name + ".png", "dist/" + name + ".png");
 cpSync("../LICENSE", "dist/LICENSE.txt");
 cpSync("style.css", "dist/style.css");
 cpSync("mark.svg", "dist/mark.svg");
+cpSync("buy-me-a-coffee.png", "dist/buy-me-a-coffee.png");
 cpSync(
   "node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2",
   "dist/manrope.woff2",

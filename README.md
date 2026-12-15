@@ -2,9 +2,11 @@
 
 Control a [FNIRSI DPS-150](https://www.fnirsi.com/products/dps-150) from a Tab5 touchscreen, a browser or a PC serial application. The tablet connects to the power supply over USB-A and serves the web interface locally. No Internet connection is required to use it.
 
-[Install from your browser](https://drlechk.github.io/m5tab-DPS150/) · [Download firmware](https://github.com/drlechk/m5tab-DPS150/releases/latest) · [Script guide](docs/scripting.md) · [Changelog](CHANGELOG.md) · [Web preview](docs/screenshots/web.png) · [Mobile preview](docs/screenshots/mobile.png)
+[Install from your browser](https://drlechk.github.io/m5tab-DPS150/) · [Illustrated user guide](https://drlechk.github.io/m5tab-DPS150/#guide) · [Download firmware](https://github.com/drlechk/m5tab-DPS150/releases/latest) · [Script guide](docs/scripting.md) · [Changelog](CHANGELOG.md) · [Web preview](docs/screenshots/web.png) · [Mobile preview](docs/screenshots/mobile.png)
 
 <img src="docs/screenshots/tablet.png" width="300" alt="Tab5 dashboard with simulated voltage, current and power traces"> <img src="docs/screenshots/program.png" width="300" alt="Voltage program with a linear ramp">
+
+<a href="https://buymeacoffee.com/drlechk"><img src="installer/buy-me-a-coffee.png" width="180" alt="Buy me a coffee"></a>
 
 ## Getting started
 

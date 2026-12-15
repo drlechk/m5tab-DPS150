@@ -452,6 +452,108 @@ li p {
   font-size: 15px;
   margin-top: 6px;
 }
+#guide {
+  border-top: 1px solid var(--line);
+  padding-block: clamp(52px, 7vw, 90px);
+}
+#guide > p {
+  max-width: 62ch;
+  margin-bottom: 32px;
+}
+#guide details {
+  border-bottom: 1px solid var(--line);
+}
+#guide summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2vw, 24px);
+  padding: 21px 4px;
+  font-size: clamp(17px, 1.8vw, 21px);
+  font-weight: 750;
+  line-height: 1.35;
+  cursor: pointer;
+}
+#guide summary::-webkit-details-marker {
+  display: none;
+}
+#guide summary span,
+#guide summary:hover,
+#guide details[open] summary {
+  color: var(--mint);
+}
+#guide summary::after {
+  content: "+";
+  margin-left: auto;
+  font-size: 24px;
+}
+#guide details[open] summary::after {
+  content: "−";
+}
+.lesson {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 5%;
+  padding: 12px 0 40px;
+}
+.lesson li {
+  padding-left: 42px;
+}
+.lesson li:not(:last-child) {
+  padding-bottom: 14px;
+}
+.lesson li::before {
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+}
+.lesson strong {
+  color: var(--text);
+}
+.lesson a {
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.caution {
+  margin-bottom: 22px;
+  border-left: 3px solid var(--gold);
+  padding-left: 16px;
+  color: var(--gold);
+  font-size: 15px;
+}
+.captures {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+}
+.captures button {
+  min-width: 0;
+  max-width: 280px;
+  cursor: zoom-in;
+  font-size: 13px;
+  color: var(--soft);
+}
+.captures img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #354858;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+.captures button:hover img {
+  border-color: var(--mint);
+}
+.dashboards button:first-child {
+  max-width: none;
+  flex: 4;
+}
+.dashboards button:last-child {
+  flex: 1;
+}
 .downloads {
   padding: 24px 30px;
   background: var(--panel);
@@ -474,6 +576,9 @@ footer {
   color: var(--soft);
   font-size: 13px;
   flex-wrap: wrap;
+}
+footer img {
+  display: block;
 }
 dialog {
   background: var(--panel);
@@ -541,16 +646,29 @@ progress {
   border-radius: 14px;
   cursor: zoom-out;
 }
+#zoom .close {
+  position: static;
+  display: block;
+  margin: 0 0 6px auto;
+}
 #zoom img {
   display: block;
   max-width: 89vw;
-  max-height: 86vh;
+  max-height: calc(94dvh - 60px);
   border-radius: 9px;
 }
 [hidden] {
   display: none !important;
 }
 @media (max-width: 1000px) {
+  .lesson {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  .captures {
+    width: min(100%, 660px);
+    margin-inline: auto;
+  }
   .hero {
     grid-template-columns: 53fr 47fr;
   }
@@ -574,7 +692,10 @@ progress {
   header {
     height: 72px;
   }
-  nav > a:not(.repo) {
+  nav {
+    gap: 16px;
+  }
+  nav > a:not(.repo, [href="#guide"]) {
     display: none;
   }
   .repo {
@@ -652,6 +773,13 @@ progress {
   }
 }
 @media (max-width: 390px) {
+  .brand,
+  nav {
+    gap: 8px;
+  }
+  .repo svg:last-child {
+    display: none;
+  }
   .hero .actions > * {
     width: 100%;
   }

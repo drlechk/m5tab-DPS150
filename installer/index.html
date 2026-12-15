@@ -34,6 +34,7 @@
       <a class="brand" href="./"><img src="mark.svg" alt="" width="34" height="32" />DPS 150</a>
       <nav aria-label="Main">
         <a href="#preview">Screenshots</a><a href="#scripting">Scripting</a><a href="#setup">Setup</a>
+        <a href="#guide">User guide</a>
         <a class="repo" href="https://github.com/drlechk/m5tab-DPS150"
           ><svg><use href="#github" /></svg>GitHub<svg><use href="#arrow" /></svg
         ></a>
@@ -246,6 +247,604 @@ ramp 1.00 0.00 2</code></pre>
           </li>
         </ol>
       </section>
+      <section id="guide" class="wrap" aria-labelledby="guide-title">
+        <div class="eyebrow mono">04 &nbsp; / &nbsp; User guide · {{tag}}</div>
+        <h2 id="guide-title">Operating the DPS-150</h2>
+        <p>
+          Choose a task and tap any screenshot to enlarge it. The Tab5 and browser screenshots use simulated
+          readings.
+        </p>
+        <details open>
+          <summary><span class="mono">01</span>Connect the Tab5 and check USB</summary>
+          <div class="lesson">
+            <div>
+              <ol>
+                <li>
+                  <p>
+                    If the tablet still needs firmware, follow the <a href="#setup">installation steps</a>.
+                    Leave the load disconnected for your first test. Keep the Tab5 powered while the startup
+                    bar advances. A first boot can include a Wi-Fi firmware update and a restart.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    Power the DPS-150 separately and check that its output is off. Connect the
+                    <strong>Micro-USB data port</strong> on the DPS to the <strong>USB-A host</strong> on the
+                    Tab5 with a data cable. The USB-C input on the DPS is for power.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    Tap the <strong>USB icon</strong> to the left of Wi-Fi. Look for
+                    <strong>DPS online</strong>, the model, firmware version and an increasing packet count.
+                    Yellow means identification is in progress. Turquoise indicates valid readings.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    The gear opens the same System panel. Choose <strong>English</strong> or
+                    <strong>Deutsch</strong> at the top. Close with <strong>×</strong> and compare the output
+                    state and both setpoints with the supply.
+                  </p>
+                </li>
+              </ol>
+            </div>
+            <div class="captures">
+              <button data-zoom="splash">
+                <img
+                  loading="lazy"
+                  src="splash.png"
+                  alt="Tab5 startup progress bar"
+                  width="720"
+                  height="1280"
+                /><span>Startup</span>
+              </button>
+              <button data-zoom="usb">
+                <img
+                  loading="lazy"
+                  src="usb.png"
+                  alt="System panel with DPS online, packet counts and language controls"
+                  width="720"
+                  height="1280"
+                /><span>System and USB status</span>
+              </button>
+            </div>
+          </div>
+        </details>
+        <details>
+          <summary><span class="mono">02</span>Set the current limit and voltage</summary>
+          <div class="lesson">
+            <div>
+              <p class="caution">
+                With the output on, Set changes the supply immediately. The values shown here are examples.
+              </p>
+              <ol>
+                <li>
+                  <p>
+                    With the output off, tap <strong>Current limit</strong> below the live readings. Choose a
+                    limit appropriate for your load. Drag the slider for a coarse adjustment or use the
+                    keypad. The small − and + buttons adjust the value in steps as fine as 0.001 A.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    Check the number and unit at the top. Tap <strong>Set</strong> to send the value, or
+                    <strong>×</strong> to discard it. Wait for the dashboard to show the new limit.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    Tap <strong>Set voltage</strong>. To enter the illustrated value, tap
+                    <strong>3 → . → 3 → 0</strong>. Use the 0.01 V buttons for fine adjustment. Tap
+                    <strong>Set</strong> and verify the value on the DPS.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    Below the chart, tap <strong>OVP</strong> or <strong>OCP</strong> to review the
+                    overvoltage and overcurrent trip thresholds. Enter each threshold and confirm with
+                    <strong>Set</strong>. Choose values suitable for your circuit and check both on the
+                    supply.
+                  </p>
+                </li>
+              </ol>
+            </div>
+            <div class="captures">
+              <button data-zoom="current-limit">
+                <img
+                  loading="lazy"
+                  src="current-limit.png"
+                  alt="Current limit keypad showing 1.000 A and the fine adjustment buttons"
+                  width="720"
+                  height="1280"
+                /><span>Current limit</span>
+              </button>
+              <button data-zoom="voltage">
+                <img
+                  loading="lazy"
+                  src="voltage.png"
+                  alt="Voltage keypad showing 3.30 V with the Set button below"
+                  width="720"
+                  height="1280"
+                /><span>Set voltage</span>
+              </button>
+            </div>
+          </div>
+        </details>
+        <details>
+          <summary><span class="mono">03</span>Switch the output on and read the display</summary>
+          <div class="lesson">
+            <div>
+              <ol>
+                <li>
+                  <p>
+                    For the first test, keep the load disconnected. Tap <strong>ON</strong>. Compare the
+                    voltage and current limit in the confirmation window with your intended settings. If
+                    either is wrong, close with <strong>×</strong> and correct it.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    Tap <strong>Switch on</strong>. Verify <strong>Output ON</strong> on the tablet and check
+                    the DPS itself. The three large numbers are measured voltage, current and power. The two
+                    editable fields below them show your targets.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    Under load, <strong>CV</strong> means the DPS is holding voltage constant. In
+                    <strong>CC</strong> it limits current, so measured voltage can fall below the target. In
+                    the example, the supply delivers 0.588 A with a 1.000 A limit.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    Tap the red <strong>OFF</strong> and verify shutdown on the DPS before connecting or
+                    changing the load. After connecting it, check polarity and settings before repeating the
+                    ON confirmation.
+                  </p>
+                </li>
+              </ol>
+            </div>
+            <div class="captures">
+              <button data-zoom="confirm">
+                <img
+                  loading="lazy"
+                  src="confirm.png"
+                  alt="Switch on output dialog showing 3.30 V and 1.000 A"
+                  width="720"
+                  height="1280"
+                /><span>Confirm both values</span>
+              </button>
+              <button data-zoom="tablet">
+                <img
+                  loading="lazy"
+                  src="tablet.png"
+                  alt="Tab5 dashboard in CV mode with measured values above the setpoints"
+                  width="720"
+                  height="1280"
+                /><span>Live readings under load</span>
+              </button>
+            </div>
+          </div>
+        </details>
+        <details>
+          <summary><span class="mono">04</span>Save and recall a preset</summary>
+          <div class="lesson">
+            <div>
+              <ol>
+                <li>
+                  <p>
+                    Switch the output off and tap <strong>Memory</strong> below the chart. Choose one of the
+                    six slots <strong>M1–M6</strong>. The highlighted slot shows its stored voltage and
+                    current limit.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    To copy the dashboard targets, tap <strong>Use setpoints</strong>. To enter a different
+                    pair, tap each value under <strong>Edit M1</strong> and accept it with
+                    <strong>Next</strong>. These edits stay in the draft until you save. Switching slots
+                    discards them.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    Check the slot number and tap <strong>Save M1</strong> to overwrite that slot on the DPS.
+                    In the example, the draft changes M1 from 5.00 V to 3.30 V. Save is disabled when the
+                    values already match.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    To use a stored pair, select the slot and tap <strong>Recall</strong> without editing it.
+                    The output stays off. Verify both values on the dashboard before enabling the output,
+                    especially if communication was interrupted.
+                  </p>
+                </li>
+              </ol>
+            </div>
+            <div class="captures">
+              <button data-zoom="memory">
+                <img
+                  loading="lazy"
+                  src="memory.png"
+                  alt="M1 selected with 5.00 V stored and Recall enabled"
+                  width="720"
+                  height="1280"
+                /><span>Recall a stored pair</span>
+              </button>
+              <button data-zoom="save">
+                <img
+                  loading="lazy"
+                  src="save.png"
+                  alt="M1 draft with 3.30 V and Save M1 enabled"
+                  width="720"
+                  height="1280"
+                /><span>Overwrite a slot</span>
+              </button>
+            </div>
+          </div>
+        </details>
+        <details>
+          <summary><span class="mono">05</span>Connect a phone or computer over Wi-Fi</summary>
+          <div class="lesson">
+            <div>
+              <p class="caution">
+                Use a trusted network. HTTP is unencrypted and anyone nearby can read measurements on an open
+                access point.
+              </p>
+              <ol>
+                <li>
+                  <p>
+                    Tap the <strong>Wi-Fi icon</strong> on the Tab5. For a direct connection, choose
+                    <strong>Access Point</strong>, keep security set to <strong>Protected</strong> and tap
+                    <strong>Apply</strong>. Join the AP name shown below the divider using the displayed AP
+                    password.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    For an existing 2.4 GHz network, select <strong>Client</strong> or
+                    <strong>AP + Client</strong>. Tap <strong>Scan QR code</strong> and show the camera the
+                    entire Wi-Fi sharing code, including its white border. Verify the network name, tap
+                    <strong>Apply</strong> and wait for the client address.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    On a device connected to that network, type the displayed <strong>http://</strong> address
+                    into the browser. Use the AP address for a direct connection or the Client address on your
+                    router’s network. The dashboard comes from the tablet.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    When prompted, enter the eight-digit <strong>Web code</strong> from the bottom of the
+                    Wi-Fi panel. Client mode and open access points require it for commands. Both the AP
+                    password and the web code change on restart.
+                  </p>
+                </li>
+              </ol>
+            </div>
+            <div class="captures">
+              <button data-zoom="access-point">
+                <img
+                  loading="lazy"
+                  src="access-point.png"
+                  alt="Protected access point with network name, URL and example AP password"
+                  width="720"
+                  height="1280"
+                /><span>Direct connection</span>
+              </button>
+              <button data-zoom="client">
+                <img
+                  loading="lazy"
+                  src="client.png"
+                  alt="Client selected with Scan QR code and Apply disabled until a network is chosen"
+                  width="720"
+                  height="1280"
+                /><span>Join a network</span>
+              </button>
+            </div>
+          </div>
+        </details>
+        <details>
+          <summary><span class="mono">06</span>Read the chart and export a CSV</summary>
+          <div class="lesson">
+            <div>
+              <ol>
+                <li>
+                  <p>
+                    On the tablet or in the browser, choose <strong>5 s</strong>, <strong>15 s</strong>,
+                    <strong>30 s</strong> or <strong>60 s</strong> above History. The newest sample is at the
+                    right edge. Each trace has its own scale. Yellow shows voltage, cyan shows current and
+                    purple shows power.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    Tap the pause icon on the Tab5 or <strong>Pause</strong> in the browser to inspect a
+                    trace. Sampling continues and the output stays as it was. Use the play icon or
+                    <strong>Resume</strong> to catch up.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    In the browser, choose <strong>Save CSV</strong> at the bottom. The file
+                    <strong>DPS-150.csv</strong> contains time in milliseconds, volts, amps and watts. It
+                    includes the buffered samples, which can extend beyond the visible time window. Pause
+                    first to export a frozen snapshot.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    On a phone, the controls sit above the chart. Tap a setpoint and confirm with
+                    <strong>Set</strong> to change it on the same supply. Use <strong>DE</strong> or
+                    <strong>EN</strong> in the header to change the browser language.
+                  </p>
+                </li>
+              </ol>
+            </div>
+            <div class="captures dashboards">
+              <button data-zoom="web">
+                <img
+                  loading="lazy"
+                  src="web.png"
+                  alt="Desktop browser with the History toolbar and Save CSV at bottom right"
+                  width="1250"
+                  height="1052"
+                /><span>Desktop dashboard</span>
+              </button>
+              <button data-zoom="mobile">
+                <img
+                  loading="lazy"
+                  src="mobile.png"
+                  alt="Mobile browser with output controls above the chart"
+                  width="375"
+                  height="1259"
+                /><span>Phone</span>
+              </button>
+            </div>
+          </div>
+        </details>
+        <details>
+          <summary><span class="mono">07</span>Run a voltage ramp or repeating waveform</summary>
+          <div class="lesson">
+            <div>
+              <p class="caution">
+                Stop holds the last voltage. OFF stops playback and requests output shutdown. Check the DPS to
+                confirm.
+              </p>
+              <ol>
+                <li>
+                  <p>
+                    Open <strong>Prog. → Templates</strong>. Pick <strong>Ramp up</strong> and
+                    <strong>Once</strong> for a single rising sweep. Tap <strong>Minimum</strong> and
+                    <strong>Maximum</strong>, entering each value with <strong>Next</strong>. The minimum must
+                    be lower than the maximum.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    Adjust the slider or − and + until the duration matches your plan. The screen shows a rise
+                    from 0.00 V to 1.00 V over 10 seconds. Ramps and <strong>10 steps</strong> use duration.
+                    <strong>Sine</strong>, <strong>Triangle</strong> and <strong>Square</strong> use
+                    frequency.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    Review the starting voltage, full range, current limit and protection settings.
+                    <strong>Ramp down</strong> starts at the maximum. All other shapes start at the minimum.
+                    Set the initial voltage accordingly before enabling the output manually. Reopen
+                    <strong>Prog.</strong> and verify the settings.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    Tap <strong>Start program</strong>. Once holds the final value at the end.
+                    <strong>Repeat</strong> cycles until stopped, with ramps and steps jumping back to their
+                    starting value each cycle. Watch the trace on the dashboard.
+                  </p>
+                </li>
+              </ol>
+            </div>
+            <div class="captures">
+              <button data-zoom="program">
+                <img
+                  loading="lazy"
+                  src="program.png"
+                  alt="Ramp up selected with 10 seconds, minimum 0 V, maximum 1 V and Once active"
+                  width="720"
+                  height="1280"
+                /><span>Ramp up · Once</span>
+              </button>
+            </div>
+          </div>
+        </details>
+        <details>
+          <summary><span class="mono">08</span>Write a script and run it on the Tab5</summary>
+          <div class="lesson">
+            <div>
+              <p class="caution">
+                Closing the browser leaves the script running on the Tab5. Use OFF and verify shutdown on the
+                DPS.
+              </p>
+              <ol>
+                <li>
+                  <p>
+                    Open <strong>Scripts</strong> in the browser, choose a template and tap
+                    <strong>Duplicate</strong>. Name the copy. For a first test without external signals, use
+                    the
+                    <a
+                      href="https://github.com/drlechk/m5tab-DPS150/blob/main/docs/scripting.md#try-a-profile-without-gpio"
+                      >12-second example</a
+                    >. The screenshots show the separate <a href="#scripting">GPIO ramp</a>.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    Edit the source and check the graph, voltage range and cycle count. Correct any line
+                    errors. Choose <strong>Save on Tab5</strong> and wait for <strong>Saved on Tab5</strong>.
+                    Slots S1–S6 store custom scripts on the tablet, separately from DPS presets M1–M6.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    On the Tab5, open <strong>Prog. → My scripts</strong> and select the saved name. Verify
+                    the start voltage, limits and any pin assignments. In the illustrated example each cycle
+                    waits for a rising edge on G53. The previous voltage stays applied while it waits.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    Test without a load first. Set the initial voltage and current limit, enable the output
+                    manually, reopen the saved profile and tap <strong>Start program</strong>. The browser’s
+                    <strong>Run</strong> button instead uses the current editor contents, including unsaved
+                    edits.
+                  </p>
+                </li>
+              </ol>
+            </div>
+            <div class="captures">
+              <button data-zoom="editor">
+                <img
+                  loading="lazy"
+                  src="editor.png"
+                  alt="Script editor with GPIO ramp source, preview and save confirmation"
+                  width="600"
+                  height="812"
+                /><span>Edit in the browser</span>
+              </button>
+              <button data-zoom="scripts">
+                <img
+                  loading="lazy"
+                  src="scripts.png"
+                  alt="My scripts showing GPIO ramp, three cycles, G53 input and G54 output"
+                  width="720"
+                  height="1280"
+                /><span>Select on the Tab5</span>
+              </button>
+            </div>
+          </div>
+        </details>
+        <details>
+          <summary><span class="mono">09</span>Hand control to a PC over USB-C</summary>
+          <div class="lesson">
+            <div>
+              <p class="caution">
+                The PC controls the real output directly. Tablet and browser controls, including OFF, are
+                disabled during emulation.
+              </p>
+              <ol>
+                <li>
+                  <p>
+                    Keep the DPS connected to USB-A. Stop any program, switch off the output and verify the
+                    readings. Connect a trusted PC to the Tab5 with a USB-C data cable. Close serial monitors
+                    before switching modes.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    Tap the USB icon and select <strong>USB-C / DPS emulation OFF</strong>. Wait for
+                    <strong>DPS emulation active</strong> and a purple USB icon. The switch now reads
+                    <strong>ON</strong>.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    Open the Tab5’s Espressif serial port in the PC application at
+                    <strong>115200 baud, 8N1</strong>. After the first PC command, the application must
+                    request status regularly. If the tablet shows “Last known values”, check the supply
+                    directly.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    Switch the output off from the PC and verify it on the supply. Close the PC application
+                    and tap <strong>USB-C / DPS emulation ON</strong> to return control. Wait for live
+                    readings before using the tablet again.
+                  </p>
+                </li>
+              </ol>
+            </div>
+            <div class="captures">
+              <button data-zoom="bridge">
+                <img
+                  loading="lazy"
+                  src="bridge.png"
+                  alt="System panel with USB-C DPS emulation switched on"
+                  width="720"
+                  height="1280"
+                /><span>DPS emulation active</span>
+              </button>
+              <button data-zoom="pc-control">
+                <img
+                  loading="lazy"
+                  src="pc-control.png"
+                  alt="Purple USB icon, disabled output controls and a warning about stale readings"
+                  width="720"
+                  height="1280"
+                /><span>Read-only dashboard</span>
+              </button>
+            </div>
+          </div>
+        </details>
+        <details>
+          <summary><span class="mono">10</span>Troubleshoot and shut down</summary>
+          <div class="lesson">
+            <div>
+              <p class="caution">
+                Releasing USB, losing the connection or rebooting the tablet can leave the supply output on.
+              </p>
+              <ol>
+                <li>
+                  <p>
+                    <strong>No USB device detected.</strong> Dashes mean the output state is unknown. Check
+                    the DPS directly. Verify separate power and a data-capable cable between USB-A on the Tab5
+                    and Micro-USB on the supply. If USB was released, open System and tap
+                    <strong>Connect USB</strong>.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    <strong>ON or Start program is unavailable.</strong> Check the USB status, PC mode,
+                    protection message and both setpoints. Resolve any trip on the supply before retrying.
+                    Programs also need an enabled output, a positive current limit and a valid voltage range.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    <strong>The browser cannot connect.</strong> Reopen Wi-Fi on the Tab5. Check the current
+                    network and address, reconnect after a restart and enter the new web code if requested.
+                    For a script storage error, read the
+                    <a href="storage.html">storage check instructions</a> before resetting anything.
+                  </p>
+                </li>
+                <li>
+                  <p>
+                    <strong>End a session.</strong> Return control from the PC, tap <strong>OFF</strong> and
+                    verify the output on the DPS. Only then use <strong>Release USB</strong> in System or
+                    disconnect the cables.
+                  </p>
+                </li>
+              </ol>
+            </div>
+            <div class="captures">
+              <button data-zoom="offline">
+                <img
+                  loading="lazy"
+                  src="offline.png"
+                  alt="Disconnected Tab5 displaying dashes, Output state unknown and Waiting for data"
+                  width="720"
+                  height="1280"
+                /><span>Missing USB data</span>
+              </button>
+            </div>
+          </div>
+        </details>
+      </section>
       <section class="wrap downloads">
         <h3>Release files <span class="mono">{{tag}}</span></h3>
         <a href="{{file}}" download
@@ -260,9 +859,12 @@ ramp 1.00 0.00 2</code></pre>
       </section>
     </main>
     <footer class="wrap">
-      <span>© 2026 drlechk · <a href="LICENSE.txt">MIT License</a></span
-      ><a href="third-party.txt">Third-party notices</a
-      ><a href="https://github.com/drlechk/m5tab-DPS150">Source on GitHub ↗</a>
+      <span>© 2026 drlechk · <a href="LICENSE.txt">MIT License</a></span>
+      <a href="third-party.txt">Third-party notices</a>
+      <a href="https://github.com/drlechk/m5tab-DPS150">Source on GitHub ↗</a>
+      <a href="https://buymeacoffee.com/drlechk" target="_blank" rel="noopener noreferrer">
+        <img src="buy-me-a-coffee.png" width="150" height="42" alt="Buy me a coffee" />
+      </a>
     </footer>
     <dialog
       id="installer"
